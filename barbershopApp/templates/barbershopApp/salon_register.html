@@ -84,23 +84,14 @@
       <div class="form-errors">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
     {% endif %}
     <p class="muted section-hint">Vos horaires habituels. Vous pourrez ouvrir ou fermer des créneaux au jour le jour ensuite.</p>
-    <div class="hours-table">
-      {% for row in form.hours_rows %}
-        <div class="hours-row">
-          <label class="check">{{ row.open }} {{ row.label }}</label>
-          {{ row.start }}<span class="muted">à</span>{{ row.end }}
-          {% for error in row.start.errors %}<small class="error">{{ error }}</small>{% endfor %}
-          {% for error in row.end.errors %}<small class="error">{{ error }}</small>{% endfor %}
-        </div>
-      {% endfor %}
-    </div>
+    {% include "barbershopApp/_hours_grid.html" %}
   </fieldset>
 
   <div class="form-actions">
     <button type="button" class="btn btn-ghost" data-prev hidden>← Précédent</button>
     <span class="step-count muted" hidden></span>
     <button type="button" class="btn btn-primary" data-next hidden>Suivant →</button>
-    <button type="submit" class="btn btn-primary" data-submit>Inscrire mon salon</button>
+    <button type="submit" class="btn btn-primary" data-submit data-sending-label="Création en cours…">Inscrire mon salon</button>
   </div>
 </form>
 {% endblock %}

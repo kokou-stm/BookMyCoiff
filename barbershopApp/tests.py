@@ -5,7 +5,7 @@ from django.db import IntegrityError, transaction
 from django.test import Client, TestCase
 from rest_framework.test import APITestCase
 
-from .models import AvailabilityOverride, OpeningHours, Professional, Salon, Service, WorkingHours
+from .models import AvailabilityOverride, Booking, OpeningHours, Professional, Salon, Service, WorkingHours
 
 MONDAY = date(2026, 11, 23)  # un lundi
 
@@ -374,7 +374,7 @@ class SalonRegisterTests(TestCase):
         response = self.client.post(self.URL, data)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Placez votre salon sur la carte.")
-        self.assertContains(response, "la fermeture doit être après l")
+        self.assertContains(response, "la fin doit être après le d")
         self.assertContains(response, "Un compte existe déjà")
         self.assertFalse(Salon.objects.exists())
 
@@ -497,6 +497,10 @@ class BookingTests(TestCase):
         page = self.client.get(f"/reservation/{booking.code}/?new=1")
         self.assertContains(page, "C'est réservé")
         self.assertContains(page, booking.code)
+        # QR code vers « Retrouver ma réservation », code prérempli
+        self.assertContains(page, 'aria-label="QR code de la réservation"')
+        lookup = self.client.get(f"/reservation/?code={booking.code}")
+        self.assertContains(lookup, f'value="{booking.code}"')
 
     def test_code_alone_does_not_give_access(self):
         from django.test import Client
@@ -601,3 +605,182 @@ class AccountTests(TestCase):
             response = self.client.post("/mot-de-passe-oublie/", {"email": "kokou@example.com"})
         self.assertContains(response, "pas encore disponible")
         self.assertEqual(len(mail.outbox), 0)
+
+
+class WeeklyScheduleTests(TestCase):
+    def test_custom_hours_make_other_days_off(self):
+        owner = get_user_model().objects.create_user("g-week")
+        salon = Salon.objects.create(owner=owner, name="S", slug="s-week", phone="0", address="a", city="Lomé",
+                                     latitude=6.13, longitude=1.22)
+        for weekday in range(6):
+            OpeningHours.objects.create(salon=salon, weekday=weekday, start_time=time(9), end_time=time(19))
+        pro = Professional.objects.create(salon=salon, display_name="Koffi")
+        WorkingHours.objects.create(professional=pro, weekday=0, start_time=time(10), end_time=time(16))
+        self.assertEqual(pro.availability_for(MONDAY), [(time(10), time(16))])
+        self.assertEqual(pro.availability_for(date(2026, 11, 24)), [])  # mardi : repos
+
+
+class ManageSpaceTests(TestCase):
+    """Espace gérant : accès réservé au propriétaire, prestations, équipe, horaires, rendez-vous."""
+
+    @classmethod
+    def setUpTestData(cls):
+        User = get_user_model()
+        cls.owner = User.objects.create_user("owner@example.com", password="pass-owner-2026")
+        cls.other = User.objects.create_user("other@example.com", password="pass-other-2026")
+        cls.salon = Salon.objects.create(
+            owner=cls.owner, name="Salon Gérant", slug="salon-gerant", phone="+228 90 00 00 00",
+            address="1 rue X", city="Lomé", latitude=6.13, longitude=1.22,
+        )
+        for weekday in range(7):
+            OpeningHours.objects.create(salon=cls.salon, weekday=weekday, start_time=time(8), end_time=time(20))
+
+    def setUp(self):
+        self.client.force_login(self.owner)
+
+    def base(self, path=""):
+        return f"/mes-salons/salon-gerant/{path}"
+
+    def test_only_owner_can_access(self):
+        self.client.force_login(self.other)
+        for path in ["", "prestations/", "equipe/", "horaires/", "fiche/"]:
+            self.assertEqual(self.client.get(self.base(path)).status_code, 404, path)
+        self.client.logout()
+        self.assertEqual(self.client.get(self.base()).status_code, 302)
+
+    def test_all_tabs_render_and_show_what_is_missing(self):
+        for path in ["", "prestations/", "prestations/nouvelle/", "equipe/", "equipe/nouveau/", "horaires/", "fiche/"]:
+            response = self.client.get(self.base(path))
+            self.assertEqual(response.status_code, 200, path)
+        self.assertContains(self.client.get(self.base()), "Ajoutez au moins une prestation")
+
+    def test_add_edit_delete_service(self):
+        response = self.client.post(self.base("prestations/nouvelle/"), {
+            "name": "Coupe homme", "category": "haircut", "price": "3000", "duration_minutes": "30",
+            "buffer_minutes": "10", "is_active": "on",
+        })
+        self.assertRedirects(response, self.base("prestations/"))
+        service = self.salon.services.get()
+        self.assertEqual((service.price, service.blocked_minutes), (3000, 40))
+
+        # Nom en double refusé (sans tenir compte des majuscules)
+        response = self.client.post(self.base("prestations/nouvelle/"), {
+            "name": "coupe HOMME", "category": "haircut", "price": "1", "duration_minutes": "30", "buffer_minutes": "0",
+        })
+        self.assertContains(response, "déjà une prestation avec ce nom")
+
+        self.client.post(self.base(f"prestations/{service.pk}/"), {
+            "name": "Coupe homme", "category": "haircut", "price": "3500", "duration_minutes": "30", "buffer_minutes": "0",
+        })
+        service.refresh_from_db()
+        self.assertEqual((service.price, service.is_active), (3500, False))
+
+        self.client.post(self.base(f"prestations/{service.pk}/supprimer/"))
+        self.assertFalse(self.salon.services.exists())
+
+    def test_cannot_touch_another_salons_service(self):
+        other_salon = Salon.objects.create(owner=self.other, name="Autre", slug="autre", phone="0", address="a",
+                                           city="Lomé", latitude=6.1, longitude=1.2)
+        service = Service.objects.create(salon=other_salon, name="X", price=1, duration_minutes=10)
+        self.assertEqual(self.client.post(self.base(f"prestations/{service.pk}/supprimer/")).status_code, 404)
+        self.assertTrue(Service.objects.filter(pk=service.pk).exists())
+
+    def test_add_pro_with_custom_hours(self):
+        service = Service.objects.create(salon=self.salon, name="Coupe", price=2000, duration_minutes=30)
+        response = self.client.post(self.base("equipe/nouveau/"), {
+            "display_name": "Yao", "years_of_experience": "4", "services": [service.pk],
+            "is_active": "on", "is_accepting_bookings": "on", "custom_hours": "on",
+            "day0_open": "on", "day0_start": "10:00", "day0_end": "16:00",
+        })
+        self.assertRedirects(response, self.base("equipe/"))
+        pro = self.salon.professionals.get()
+        self.assertEqual(list(pro.services.all()), [service])
+        self.assertEqual(list(pro.working_hours.values_list("weekday", "start_time", "end_time")),
+                         [(0, time(10), time(16))])
+
+        # Retour aux horaires du salon
+        self.client.post(self.base(f"equipe/{pro.pk}/"), {
+            "display_name": "Yao", "years_of_experience": "4", "is_active": "on", "is_accepting_bookings": "on",
+        })
+        self.assertFalse(pro.working_hours.exists())
+        self.assertEqual(pro.availability_for(MONDAY), [(time(8), time(20))])
+
+    def test_update_opening_hours(self):
+        response = self.client.post(self.base("horaires/"), {
+            "day0_open": "on", "day0_start": "09:00", "day0_end": "18:00",
+            "day5_open": "on", "day5_start": "08:00", "day5_end": "14:00",
+        })
+        self.assertRedirects(response, self.base("horaires/"))
+        self.assertEqual(list(self.salon.opening_hours.values_list("weekday", "start_time", "end_time")),
+                         [(0, time(9), time(18)), (5, time(8), time(14))])
+
+    def test_salon_closure_for_all_pros_warns_about_existing_bookings(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        service = Service.objects.create(salon=self.salon, name="Coupe", price=2000, duration_minutes=30)
+        koffi = Professional.objects.create(salon=self.salon, display_name="Koffi")
+        yao = Professional.objects.create(salon=self.salon, display_name="Yao")
+        day = timezone.localdate() + timedelta(days=2)
+        Booking.objects.create(salon=self.salon, professional=koffi, service=service, service_name="Coupe", price=2000,
+                               duration_minutes=30, date=day, start_time=time(10), end_time=time(10, 30),
+                               client_name="Ama", client_phone="90112233")
+        response = self.client.post(self.base("absences/"), {
+            "who": "all", "kind": "closed", "date_from": day.isoformat(), "date_to": (day + timedelta(days=1)).isoformat(),
+            "all_day": "on", "reason": "Congés",
+        }, follow=True)
+        self.assertContains(response, "1 rendez-vous déjà pris")
+        self.assertEqual(AvailabilityOverride.objects.filter(reason="Congés").count(), 4)  # 2 coiffeurs × 2 jours
+        self.assertEqual(yao.availability_for(day), [])
+
+    def test_booking_actions(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        service = Service.objects.create(salon=self.salon, name="Coupe", price=2000, duration_minutes=30)
+        pro = Professional.objects.create(salon=self.salon, display_name="Koffi")
+
+        def make(day):
+            return Booking.objects.create(salon=self.salon, professional=pro, service=service, service_name="Coupe",
+                                          price=2000, duration_minutes=30, date=day, start_time=time(10),
+                                          end_time=time(10, 30), client_name="Ama", client_phone="90112233")
+
+        future = make(timezone.localdate() + timedelta(days=3))
+        past = make(timezone.localdate() - timedelta(days=1))
+
+        # Un rendez-vous à venir ne peut pas être marqué « venu », mais peut être annulé
+        self.client.post(self.base(f"rdv/{future.code}/completed/"))
+        future.refresh_from_db()
+        self.assertEqual(future.status, Booking.Status.CONFIRMED)
+        response = self.client.post(self.base(f"rdv/{future.code}/cancel/"))
+        self.assertRedirects(response, self.base(f"?date={future.date.isoformat()}"))
+        future.refresh_from_db()
+        self.assertEqual(future.status, Booking.Status.CANCELLED_BY_SALON)
+
+        # Un rendez-vous passé : venu / absent / corriger, mais plus annulable
+        self.client.post(self.base(f"rdv/{past.code}/cancel/"))
+        past.refresh_from_db()
+        self.assertEqual(past.status, Booking.Status.CONFIRMED)
+        self.client.post(self.base(f"rdv/{past.code}/no_show/"))
+        past.refresh_from_db()
+        self.assertEqual(past.status, Booking.Status.NO_SHOW)
+        self.client.post(self.base(f"rdv/{past.code}/reset/"))
+        past.refresh_from_db()
+        self.assertEqual(past.status, Booking.Status.CONFIRMED)
+
+        page = self.client.get(self.base(f"?date={past.date.isoformat()}"))
+        self.assertContains(page, "Ama")
+        self.assertContains(page, "Venu")
+
+    def test_edit_salon_info_and_suspend_bookings(self):
+        response = self.client.post(self.base("fiche/"), {
+            "name": "Salon Gérant", "phone": "+228 90 00 00 01", "address": "2 rue Y", "city": "Lomé",
+            "latitude": "6.140000", "longitude": "1.230000", "workstation_count": "3",
+        })
+        self.assertRedirects(response, self.base("fiche/"))
+        self.salon.refresh_from_db()
+        self.assertEqual((self.salon.address, self.salon.workstation_count, self.salon.is_accepting_bookings),
+                         ("2 rue Y", 3, False))
+        self.assertEqual(self.salon.slug, "salon-gerant")  # le lien public ne change pas

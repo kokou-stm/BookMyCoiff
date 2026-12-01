@@ -1,0 +1,44 @@
+{% extends "barbershopApp/base.html" %}
+
+{% block title %}{{ salon.name }} — Espace gérant{% endblock %}
+
+{% block content %}
+<div class="mg-head">
+  <div>
+    <a href="{% url 'my_salons' %}" class="back-link link">← Mes salons</a>
+    <h1>{{ salon.name }}</h1>
+    <p class="muted">
+      {% if salon.is_published %}<span class="status status-ok">Publié</span>{% else %}<span class="status status-wait">Masqué</span>{% endif %}
+      {% if missing %}<span class="status status-wait">Pas encore réservable</span>{% elif salon.is_accepting_bookings %}<span class="status status-ok">Réservable en ligne</span>{% endif %}
+      · <a href="{% url 'home' %}?salon={{ salon.slug }}" class="link">Voir ma fiche publique</a>
+    </p>
+  </div>
+  {% if not missing %}<a href="{% url 'booking' salon.slug %}" class="btn btn-primary">+ Ajouter un rendez-vous</a>{% endif %}
+</div>
+
+<nav class="mg-tabs" aria-label="Sections">
+  <a href="{% url 'manage_bookings' salon.slug %}" {% if tab == "bookings" %}aria-current="page"{% endif %}>Rendez-vous</a>
+  <a href="{% url 'manage_services' salon.slug %}" {% if tab == "services" %}aria-current="page"{% endif %}>Prestations</a>
+  <a href="{% url 'manage_team' salon.slug %}" {% if tab == "team" %}aria-current="page"{% endif %}>Équipe</a>
+  <a href="{% url 'manage_hours' salon.slug %}" {% if tab == "hours" %}aria-current="page"{% endif %}>Horaires et absences</a>
+  <a href="{% url 'manage_info' salon.slug %}" {% if tab == "info" %}aria-current="page"{% endif %}>Fiche du salon</a>
+</nav>
+
+{% if missing %}
+  <div class="mg-todo">
+    <strong>Pour que les clients puissent réserver en ligne :</strong>
+    <ul>
+      {% for key, text in missing %}
+        <li>
+          {% if key == "services" %}<a class="link" href="{% url 'manage_service_new' salon.slug %}">{{ text }}</a>
+          {% elif key == "team" %}<a class="link" href="{% url 'manage_pro_new' salon.slug %}">{{ text }}</a>
+          {% elif key == "hours" %}<a class="link" href="{% url 'manage_hours' salon.slug %}">{{ text }}</a>
+          {% else %}<a class="link" href="{% url 'manage_info' salon.slug %}">{{ text }}</a>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+{% block tab %}{% endblock %}
+{% endblock %}

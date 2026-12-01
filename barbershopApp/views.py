@@ -27,6 +27,8 @@ from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.safestring import mark_safe
+import segno
 from rest_framework import permissions, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -55,6 +57,7 @@ from .models import (
     Service,
     WorkingHours,
 )
+from .manage_views import readiness
 from .search import SearchError, search_salons
 from .serializers import (
     AvailabilityOverrideSerializer,
@@ -396,6 +399,10 @@ def my_salons(request):
     salons = request.user.owned_salons.prefetch_related(
         "opening_hours", "professionals", Prefetch("bookings", queryset=upcoming, to_attr="upcoming_bookings"),
     ).order_by("-created_at")
+    salons = list(salons)
+    for salon in salons:
+        salon.missing = readiness(salon)
+        salon.open_days = len({h.weekday for h in salon.opening_hours.all()})
     return render(request, "barbershopApp/my_salons.html", {
         "salons": salons, "currency": getattr(settings, "BOOKMYCOIFF_CURRENCY", ""),
     })
@@ -500,6 +507,13 @@ def booking_page(request, slug):
     })
 
 
+def booking_qr_svg(request, code):
+    """QR code (SVG inline) vers « Retrouver ma réservation », code prérempli (le téléphone reste demandé)."""
+    url = request.build_absolute_uri(f"{reverse('booking_lookup')}?{urlencode({'code': code})}")
+    svg = segno.make(url, error="m").svg_inline(scale=5, border=2, dark="#16181d", omitsize=True)
+    return mark_safe(svg.replace("<svg ", '<svg role="img" aria-label="QR code de la réservation" ', 1))
+
+
 def booking_detail(request, code):
     code = normalize_code(code)
     if code not in request.session.get(SESSION_BOOKINGS, []):
@@ -507,6 +521,7 @@ def booking_detail(request, code):
     booking = get_object_or_404(Booking.objects.select_related("salon", "professional"), code=code)
     return render(request, "barbershopApp/booking_detail.html", {
         "booking": booking,
+        "qr_svg": booking_qr_svg(request, code),
         "can_cancel": can_cancel(booking),
         "just_booked": request.GET.get("new") == "1",
         "currency": getattr(settings, "BOOKMYCOIFF_CURRENCY", ""),

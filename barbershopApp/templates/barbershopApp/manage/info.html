@@ -1,0 +1,65 @@
+{% extends "barbershopApp/manage/base.html" %}
+{% load static %}
+
+{% block head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+{% endblock %}
+
+{% block tab %}
+<form method="post" enctype="multipart/form-data" class="form-card mg-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+
+  <fieldset class="form-section">
+    <legend>Réservations</legend>
+    <label class="check">{{ form.is_accepting_bookings }} {{ form.is_accepting_bookings.label }}</label>
+    <small class="help">{{ form.is_accepting_bookings.help_text }}</small>
+  </fieldset>
+
+  <fieldset class="form-section">
+    <legend>Le salon</legend>
+    <div class="grid-2">
+      {% include "barbershopApp/_field.html" with field=form.name wide=True %}
+      {% include "barbershopApp/_field.html" with field=form.description wide=True %}
+      {% include "barbershopApp/_field.html" with field=form.cover_photo wide=True %}
+      {% include "barbershopApp/_field.html" with field=form.workstation_count %}
+      <div class="checks"><label class="check">{{ form.offers_home_service }} {{ form.offers_home_service.label }}</label></div>
+    </div>
+  </fieldset>
+
+  <fieldset class="form-section">
+    <legend>Contact</legend>
+    <div class="grid-2">
+      {% include "barbershopApp/_field.html" with field=form.phone %}
+      {% include "barbershopApp/_field.html" with field=form.whatsapp %}
+      {% include "barbershopApp/_field.html" with field=form.email wide=True %}
+    </div>
+  </fieldset>
+
+  <fieldset class="form-section">
+    <legend>Adresse</legend>
+    <div class="grid-2">
+      {% include "barbershopApp/_field.html" with field=form.address %}
+      {% include "barbershopApp/_field.html" with field=form.city %}
+    </div>
+    {{ form.latitude }}{{ form.longitude }}
+    <div class="map-block{% if form.latitude.errors %} has-error{% endif %}">
+      <div class="map-bar">
+        <span id="map-status" class="muted">Déplacez le repère si besoin.</span>
+        <button type="button" id="map-locate" class="btn btn-light btn-sm">Je suis au salon : utiliser ma position</button>
+      </div>
+      <div id="salon-map" class="salon-map" data-lat="{{ form.latitude.value|default:'' }}" data-lng="{{ form.longitude.value|default:'' }}"></div>
+      {% for error in form.latitude.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="form-actions"><button type="submit" class="btn btn-primary" data-submit>Enregistrer</button></div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="{% static 'barbershopApp/salon_form.js' %}"></script>
+{% endblock %}

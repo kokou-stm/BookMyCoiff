@@ -1,0 +1,62 @@
+{% extends "barbershopApp/manage/base.html" %}
+{% load static %}
+
+{% block tab %}
+<form method="post" enctype="multipart/form-data" class="form-card mg-form" novalidate>
+  {% csrf_token %}
+  <h2>{% if pro %}{{ pro.display_name }}{% else %}Nouveau coiffeur{% endif %}</h2>
+  {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+
+  <fieldset class="form-section">
+    <legend>Profil</legend>
+    <div class="grid-2">
+      {% include "barbershopApp/_field.html" with field=form.display_name %}
+      {% include "barbershopApp/_field.html" with field=form.years_of_experience %}
+      {% include "barbershopApp/_field.html" with field=form.bio wide=True %}
+      {% include "barbershopApp/_field.html" with field=form.photo wide=True %}
+      <div class="checks">
+        <label class="check">{{ form.is_accepting_bookings }} {{ form.is_accepting_bookings.label }}</label>
+        <label class="check">{{ form.is_active }} {{ form.is_active.label }}</label>
+        <small class="help">{{ form.is_active.help_text }}</small>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset class="form-section">
+    <legend>Prestations réalisées</legend>
+    <p class="muted section-hint">{{ form.services.help_text }}</p>
+    {% if form.services.field.queryset %}
+      <div class="mg-checkgrid">
+        {% for box in form.services %}<label class="check">{{ box.tag }} {{ box.choice_label }}</label>{% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Vous n'avez pas encore de prestation. <a class="link" href="{% url 'manage_service_new' salon.slug %}">En ajouter</a></p>
+    {% endif %}
+  </fieldset>
+
+  <fieldset class="form-section" data-custom-hours>
+    <legend>Horaires de travail</legend>
+    <label class="check">{{ form.custom_hours }} {{ form.custom_hours.label }}</label>
+    <small class="help">{{ form.custom_hours.help_text }} Les jours décochés sont ses jours de repos.</small>
+    {% for e in form.custom_hours.errors %}<small class="error">{{ e }}</small>{% endfor %}
+    <div class="mg-hours" data-hours-grid>{% include "barbershopApp/_hours_grid.html" %}</div>
+  </fieldset>
+
+  <div class="mg-form-actions">
+    <a href="{% url 'manage_team' salon.slug %}" class="btn btn-ghost">Retour</a>
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+  </div>
+</form>
+
+{% if pro %}
+  <form method="post" action="{% url 'manage_pro_delete' salon.slug pro.pk %}" class="mg-delete"
+        onsubmit="return confirm('Retirer {{ pro.display_name|escapejs }} de l\'équipe ?');">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-ghost mg-danger">Retirer de l'équipe</button>
+  </form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'barbershopApp/manage.js' %}"></script>
+{% endblock %}

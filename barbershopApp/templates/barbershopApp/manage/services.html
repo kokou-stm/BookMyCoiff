@@ -1,0 +1,30 @@
+{% extends "barbershopApp/manage/base.html" %}
+
+{% block tab %}
+<div class="mg-section-head">
+  <p class="muted">Ce que vos clients peuvent réserver. La durée et la marge déterminent la place prise dans l'agenda.</p>
+  <a href="{% url 'manage_service_new' salon.slug %}" class="btn btn-primary">+ Ajouter une prestation</a>
+</div>
+
+{% if services %}
+  <div class="form-card mg-list">
+    {% for s in services %}
+      <a class="mg-item{% if not s.is_active %} is-off{% endif %}" href="{% url 'manage_service_edit' salon.slug s.pk %}">
+        <div>
+          <strong>{{ s.name }}</strong>
+          <span class="muted">{{ s.get_category_display }} · {{ s.duration_minutes }} min{% if s.buffer_minutes %} + {{ s.buffer_minutes }} min de marge{% endif %}{% if s.available_at_home %} · à domicile{% endif %}</span>
+        </div>
+        <div class="mg-item-side">
+          <strong>{{ s.price|floatformat:"0g" }} {{ currency }}</strong>
+          {% if not s.is_active %}<span class="status status-wait">Retirée</span>{% endif %}
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty">
+    <p class="empty-title">Aucune prestation pour l'instant</p>
+    <p class="muted">Ex. : coupe homme, 3 000 {{ currency }}, 30 min.</p>
+  </div>
+{% endif %}
+{% endblock %}

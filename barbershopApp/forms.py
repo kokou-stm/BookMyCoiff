@@ -68,7 +68,62 @@ class OwnerSignupForm(forms.Form):
 DEFAULT_START, DEFAULT_END = time(8), time(20)
 
 
-class SalonForm(forms.ModelForm):
+class WeeklyHoursMixin:
+    """Grille de la semaine : une case « ouvert » et une plage horaire par jour.
+
+    `add_hours_fields(initial)` crée les champs ; `initial` = {jour: (début, fin)} ou None
+    pour les horaires par défaut. Après validation, `self.weekly_hours` = [(jour, début, fin)].
+    """
+
+    hours_required = True  # au moins un jour ouvert
+
+    def add_hours_fields(self, initial=None):
+        for day in Weekday:
+            if initial is None:
+                is_open, start, end = day != Weekday.SUNDAY, DEFAULT_START, DEFAULT_END
+            else:
+                is_open = day.value in initial
+                start, end = initial.get(day.value, (DEFAULT_START, DEFAULT_END))
+            self.fields[f"day{day.value}_open"] = forms.BooleanField(label=day.label, required=False, initial=is_open)
+            self.fields[f"day{day.value}_start"] = forms.TimeField(
+                required=False, initial=start, widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"))
+            self.fields[f"day{day.value}_end"] = forms.TimeField(
+                required=False, initial=end, widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"))
+
+    def hours_rows(self):
+        """Lignes du tableau des horaires pour le template."""
+        return [
+            {"label": day.label, "open": self[f"day{day.value}_open"],
+             "start": self[f"day{day.value}_start"], "end": self[f"day{day.value}_end"]}
+            for day in Weekday
+        ]
+
+    def clean_weekly_hours(self, cleaned):
+        self.weekly_hours = []
+        for day in Weekday:
+            if not cleaned.get(f"day{day.value}_open"):
+                continue
+            start, end = cleaned.get(f"day{day.value}_start"), cleaned.get(f"day{day.value}_end")
+            if not start or not end:
+                self.add_error(f"day{day.value}_start", f"{day.label} : indiquez l'heure de début et de fin.")
+            elif end <= start:
+                self.add_error(f"day{day.value}_end", f"{day.label} : la fin doit être après le début.")
+            else:
+                self.weekly_hours.append((day.value, start, end))
+        if self.hours_required and not self.weekly_hours and not self.errors:
+            raise forms.ValidationError("Indiquez au moins un jour d'ouverture.")
+
+
+def hours_by_day(rows):
+    """{jour: (première ouverture, dernière fermeture)} à partir d'horaires enregistrés."""
+    result = {}
+    for h in rows:
+        start, end = result.get(h.weekday, (h.start_time, h.end_time))
+        result[h.weekday] = (min(start, h.start_time), max(end, h.end_time))
+    return result
+
+
+class SalonForm(WeeklyHoursMixin, forms.ModelForm):
     """Fiche du salon + horaires de la semaine (une plage par jour, modifiable ensuite)."""
 
     owner_is_pro = forms.BooleanField(
@@ -108,37 +163,11 @@ class SalonForm(forms.ModelForm):
         self.fields["city"].initial = "Lomé"
         self.fields["cover_photo"].label = "Photo de couverture"
         self.fields["cover_photo"].help_text = "La photo affichée sur votre carte dans les résultats."
-        for day in Weekday:
-            is_open = day != Weekday.SUNDAY
-            self.fields[f"day{day.value}_open"] = forms.BooleanField(label=day.label, required=False, initial=is_open)
-            self.fields[f"day{day.value}_start"] = forms.TimeField(
-                required=False, initial=DEFAULT_START, widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"))
-            self.fields[f"day{day.value}_end"] = forms.TimeField(
-                required=False, initial=DEFAULT_END, widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"))
-
-    def hours_rows(self):
-        """Lignes du tableau des horaires pour le template."""
-        return [
-            {"label": day.label, "open": self[f"day{day.value}_open"],
-             "start": self[f"day{day.value}_start"], "end": self[f"day{day.value}_end"]}
-            for day in Weekday
-        ]
+        self.add_hours_fields()
 
     def clean(self):
         cleaned = super().clean()
-        self.opening_hours = []
-        for day in Weekday:
-            if not cleaned.get(f"day{day.value}_open"):
-                continue
-            start, end = cleaned.get(f"day{day.value}_start"), cleaned.get(f"day{day.value}_end")
-            if not start or not end:
-                self.add_error(f"day{day.value}_start", f"{day.label} : indiquez l'heure d'ouverture et de fermeture.")
-            elif end <= start:
-                self.add_error(f"day{day.value}_end", f"{day.label} : la fermeture doit être après l'ouverture.")
-            else:
-                self.opening_hours.append((day.value, start, end))
-        if not self.opening_hours and not self.errors:
-            raise forms.ValidationError("Indiquez au moins un jour d'ouverture.")
+        self.clean_weekly_hours(cleaned)
         return cleaned
 
     def save(self, owner):
@@ -150,7 +179,7 @@ class SalonForm(forms.ModelForm):
         salon.save()
         OpeningHours.objects.bulk_create(
             OpeningHours(salon=salon, weekday=day, start_time=start, end_time=end)
-            for day, start, end in self.opening_hours
+            for day, start, end in self.weekly_hours
         )
         if self.cleaned_data.get("owner_is_pro") and not hasattr(owner, "professional_profile"):
             Professional.objects.create(salon=salon, user=owner, display_name=owner.first_name or salon.name)

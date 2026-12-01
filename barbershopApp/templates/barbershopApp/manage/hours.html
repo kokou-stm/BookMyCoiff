@@ -1,0 +1,66 @@
+{% extends "barbershopApp/manage/base.html" %}
+{% load static %}
+
+{% block tab %}
+<div class="mg-cols">
+  <form method="post" class="form-card mg-form" novalidate>
+    {% csrf_token %}
+    <h2>Horaires d'ouverture</h2>
+    <p class="muted section-hint">Vos horaires habituels, chaque semaine. Les coiffeurs travaillent à ces horaires, sauf s'ils ont des horaires personnalisés (onglet Équipe).</p>
+    {% if hours_form.has_breaks %}
+      <p class="mg-notice">Vos horaires actuels comportent une pause dans la journée. Ici, une seule plage par jour :
+        en enregistrant, la pause disparaît. Pour la garder, bloquez-la avec une absence sur ces heures.</p>
+    {% endif %}
+    {% if hours_form.non_field_errors %}<div class="form-errors">{% for e in hours_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    {% include "barbershopApp/_hours_grid.html" with form=hours_form %}
+    <div class="mg-form-actions"><button type="submit" class="btn btn-primary">Enregistrer les horaires</button></div>
+  </form>
+
+  <div>
+    <form method="post" action="{% url 'manage_absence_add' salon.slug %}" class="form-card mg-form" novalidate data-absence-form>
+      {% csrf_token %}
+      <h2>Absence ou fermeture</h2>
+      <p class="muted section-hint">Congés, jour férié, rendez-vous perso… ou au contraire une ouverture exceptionnelle.</p>
+      {% if absence_form.non_field_errors %}<div class="form-errors">{% for e in absence_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      <div class="grid-2">
+        {% include "barbershopApp/_field.html" with field=absence_form.who %}
+        {% include "barbershopApp/_field.html" with field=absence_form.kind %}
+        {% include "barbershopApp/_field.html" with field=absence_form.date_from %}
+        {% include "barbershopApp/_field.html" with field=absence_form.date_to %}
+        <div class="checks field-wide" data-all-day><label class="check">{{ absence_form.all_day }} {{ absence_form.all_day.label }}</label></div>
+        <div class="field-wide grid-2" data-times>
+          {% include "barbershopApp/_field.html" with field=absence_form.start_time %}
+          {% include "barbershopApp/_field.html" with field=absence_form.end_time %}
+        </div>
+        {% include "barbershopApp/_field.html" with field=absence_form.reason wide=True %}
+      </div>
+      <div class="mg-form-actions"><button type="submit" class="btn btn-primary">Ajouter</button></div>
+    </form>
+
+    <section class="form-card mg-form mg-overrides">
+      <h2>À venir</h2>
+      {% for o in overrides %}
+        <div class="mg-override">
+          <div>
+            <strong>{{ o.date|date:"D j M"|capfirst }}</strong> · {{ o.professional.display_name }}
+            <br><span class="muted">
+              {% if o.kind == "open" %}Ouverture exceptionnelle{% else %}Absent{% endif %}
+              {% if o.is_full_day %}toute la journée{% else %}{{ o.start_time|time:"H:i" }}–{{ o.end_time|time:"H:i" }}{% endif %}
+              {% if o.reason %} · {{ o.reason }}{% endif %}
+            </span>
+          </div>
+          <form method="post" action="{% url 'manage_absence_delete' salon.slug o.pk %}">
+            {% csrf_token %}<button type="submit" class="btn-link" aria-label="Supprimer">Supprimer</button>
+          </form>
+        </div>
+      {% empty %}
+        <p class="muted">Rien de prévu.</p>
+      {% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'barbershopApp/manage.js' %}"></script>
+{% endblock %}

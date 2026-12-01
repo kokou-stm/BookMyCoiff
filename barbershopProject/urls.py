@@ -20,6 +20,7 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path, reverse_lazy
 
+from barbershopApp import manage_views as manage
 from barbershopApp.forms import LoginForm
 from barbershopApp.views import (
     PasswordChangeView,
@@ -37,6 +38,21 @@ urlpatterns = [
     path('', home, name='home'),
     path('inscrire-mon-salon/', salon_register, name='salon_register'),
     path('mes-salons/', my_salons, name='my_salons'),
+    # Espace gérant d'un salon
+    path('mes-salons/<slug:slug>/', manage.bookings, name='manage_bookings'),
+    path('mes-salons/<slug:slug>/rdv/<str:code>/<str:action>/', manage.booking_action, name='manage_booking_action'),
+    path('mes-salons/<slug:slug>/prestations/', manage.services, name='manage_services'),
+    path('mes-salons/<slug:slug>/prestations/nouvelle/', manage.service_edit, name='manage_service_new'),
+    path('mes-salons/<slug:slug>/prestations/<int:pk>/', manage.service_edit, name='manage_service_edit'),
+    path('mes-salons/<slug:slug>/prestations/<int:pk>/supprimer/', manage.service_delete, name='manage_service_delete'),
+    path('mes-salons/<slug:slug>/equipe/', manage.team, name='manage_team'),
+    path('mes-salons/<slug:slug>/equipe/nouveau/', manage.pro_edit, name='manage_pro_new'),
+    path('mes-salons/<slug:slug>/equipe/<int:pk>/', manage.pro_edit, name='manage_pro_edit'),
+    path('mes-salons/<slug:slug>/equipe/<int:pk>/supprimer/', manage.pro_delete, name='manage_pro_delete'),
+    path('mes-salons/<slug:slug>/horaires/', manage.hours, name='manage_hours'),
+    path('mes-salons/<slug:slug>/absences/', manage.absence_add, name='manage_absence_add'),
+    path('mes-salons/<slug:slug>/absences/<int:pk>/supprimer/', manage.absence_delete, name='manage_absence_delete'),
+    path('mes-salons/<slug:slug>/fiche/', manage.info, name='manage_info'),
     # Réservation client (sans compte)
     path('salons/<slug:slug>/reserver/', booking_page, name='booking'),
     path('reservation/', booking_lookup, name='booking_lookup'),

@@ -1,0 +1,66 @@
+{% extends "barbershopApp/manage/base.html" %}
+
+{% block tab %}
+<div class="mg-daynav">
+  <a class="btn btn-light btn-sm" href="?date={{ prev_day|date:'Y-m-d' }}" aria-label="Jour précédent">←</a>
+  <form method="get" class="mg-datepick">
+    <input type="date" name="date" value="{{ day|date:'Y-m-d' }}" onchange="this.form.submit()" aria-label="Choisir une date">
+  </form>
+  <a class="btn btn-light btn-sm" href="?date={{ next_day|date:'Y-m-d' }}" aria-label="Jour suivant">→</a>
+  {% if day != today %}<a class="link" href="?date={{ today|date:'Y-m-d' }}">Aujourd'hui</a>{% endif %}
+</div>
+
+<div class="bk-days mg-strip">
+  {% for d, n in strip %}
+    <a class="bk-day{% if d == day %} is-active{% endif %}" href="?date={{ d|date:'Y-m-d' }}">
+      <span class="bk-day-name">{% if d == today %}auj.{% else %}{{ d|date:"D" }}{% endif %}</span>
+      <span class="bk-day-num">{{ d|date:"j" }}</span>
+      <span class="bk-day-month">{% if n %}{{ n }} rdv{% else %}—{% endif %}</span>
+    </a>
+  {% endfor %}
+</div>
+
+<section class="form-card mg-day">
+  <div class="mg-day-head">
+    <h2>{{ day|date:"l j F Y"|capfirst }}</h2>
+    {% if day_count %}<span class="muted">{{ day_count }} rendez-vous · {{ day_total|floatformat:"0g" }} {{ currency }}</span>{% endif %}
+  </div>
+
+  {% for b in bookings %}
+    <article class="mg-bk{% if b.is_cancelled %} is-cancelled{% endif %}">
+      <div class="mg-bk-time">
+        <strong>{{ b.start_time|time:"H:i" }}</strong>
+        <span class="muted">{{ b.end_time|time:"H:i" }}</span>
+      </div>
+      <div class="mg-bk-body">
+        <strong class="mg-bk-client">{{ b.client_name }}</strong>
+        <span><a class="link" href="tel:{{ b.client_phone }}">{{ b.client_phone }}</a>{% if b.client_email %} · {{ b.client_email }}{% endif %}</span>
+        <span class="muted">{{ b.service_name }} · {{ b.duration_minutes }} min · {{ b.price|floatformat:"0g" }} {{ currency }} · avec {{ b.professional.display_name|default:"—" }}</span>
+        {% if b.note %}<span class="mg-bk-note">« {{ b.note }} »</span>{% endif %}
+        <span class="muted mg-bk-code">Code {{ b.code }}</span>
+      </div>
+      <div class="mg-bk-side">
+        {% if b.status == "confirmed" %}
+          {% if b.started %}
+            <form method="post" action="{% url 'manage_booking_action' salon.slug b.code 'completed' %}">{% csrf_token %}<button class="btn btn-light btn-sm">✓ Venu</button></form>
+            <form method="post" action="{% url 'manage_booking_action' salon.slug b.code 'no_show' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm">Absent</button></form>
+          {% else %}
+            <span class="status status-ok">Confirmé</span>
+            <form method="post" action="{% url 'manage_booking_action' salon.slug b.code 'cancel' %}"
+                  onsubmit="return confirm('Annuler le rendez-vous de {{ b.client_name|escapejs }} ? Pensez à le prévenir.');">
+              {% csrf_token %}<button class="btn btn-ghost btn-sm mg-danger">Annuler</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <span class="status {% if b.status == 'completed' %}status-ok{% else %}status-wait{% endif %}">{{ b.get_status_display }}</span>
+          {% if b.status == "completed" or b.status == "no_show" %}
+            <form method="post" action="{% url 'manage_booking_action' salon.slug b.code 'reset' %}">{% csrf_token %}<button class="btn-link">Corriger</button></form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </article>
+  {% empty %}
+    <p class="muted mg-empty">Aucun rendez-vous ce jour-là.</p>
+  {% endfor %}
+</section>
+{% endblock %}

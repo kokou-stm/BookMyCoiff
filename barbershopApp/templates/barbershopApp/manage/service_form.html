@@ -1,0 +1,35 @@
+{% extends "barbershopApp/manage/base.html" %}
+
+{% block tab %}
+<form method="post" class="form-card mg-form" novalidate>
+  {% csrf_token %}
+  <h2>{% if service %}Modifier « {{ service.name }} »{% else %}Nouvelle prestation{% endif %}</h2>
+  {% if form.non_field_errors %}<div class="form-errors">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  <div class="grid-2">
+    {% include "barbershopApp/_field.html" with field=form.name %}
+    {% include "barbershopApp/_field.html" with field=form.category %}
+    {% include "barbershopApp/_field.html" with field=form.price %}
+    {% include "barbershopApp/_field.html" with field=form.duration_minutes %}
+    {% include "barbershopApp/_field.html" with field=form.buffer_minutes %}
+    {% include "barbershopApp/_field.html" with field=form.description wide=True %}
+    <div class="checks">
+      {% if form.available_at_home %}<label class="check">{{ form.available_at_home }} {{ form.available_at_home.label }}</label>{% endif %}
+      <label class="check">{{ form.is_active }} {{ form.is_active.label }}</label>
+      <small class="help">{{ form.is_active.help_text }}</small>
+    </div>
+  </div>
+  <div class="mg-form-actions">
+    <a href="{% url 'manage_services' salon.slug %}" class="btn btn-ghost">Retour</a>
+    {% if not service %}<button type="submit" name="add_another" class="btn btn-light">Enregistrer et en ajouter une autre</button>{% endif %}
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+  </div>
+</form>
+
+{% if service %}
+  <form method="post" action="{% url 'manage_service_delete' salon.slug service.pk %}" class="mg-delete"
+        onsubmit="return confirm('Supprimer cette prestation ? Les rendez-vous déjà pris sont conservés.');">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-ghost mg-danger">Supprimer la prestation</button>
+  </form>
+{% endif %}
+{% endblock %}

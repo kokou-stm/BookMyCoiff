@@ -31,11 +31,15 @@
       <p class="muted">
         {{ salon.workstation_count }} poste{{ salon.workstation_count|pluralize }} ·
         {{ salon.professionals.all|length }} coiffeur{{ salon.professionals.all|length|pluralize }} ·
-        {% with days=salon.opening_hours.all|length %}ouvert {{ days }} jour{{ days|pluralize }} par semaine{% endwith %}
+        ouvert {{ salon.open_days }} jour{{ salon.open_days|pluralize }} par semaine
       </p>
-      {% if salon.is_published %}
-        <a href="{% url 'home' %}?salon={{ salon.slug }}" class="link">Voir ma fiche publique</a>
+      {% if salon.missing %}
+        <p class="salon-row-todo">Pas encore réservable : {{ salon.missing.0.1|lower }}</p>
       {% endif %}
+      <div class="salon-row-actions">
+        <a href="{% url 'manage_bookings' salon.slug %}" class="btn btn-primary btn-sm">Gérer le salon</a>
+        {% if salon.is_published %}<a href="{% url 'home' %}?salon={{ salon.slug }}" class="link">Voir ma fiche publique</a>{% endif %}
+      </div>
     </div>
   </article>
   <section class="bookings-block">

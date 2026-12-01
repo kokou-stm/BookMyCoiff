@@ -1,0 +1,38 @@
+{% extends "barbershopApp/manage/base.html" %}
+
+{% block tab %}
+<div class="mg-section-head">
+  <p class="muted">Les coiffeurs avec qui les clients peuvent réserver.</p>
+  <a href="{% url 'manage_pro_new' salon.slug %}" class="btn btn-primary">+ Ajouter un coiffeur</a>
+</div>
+
+{% if pros %}
+  <div class="form-card mg-list">
+    {% for p in pros %}
+      <a class="mg-item{% if not p.is_active %} is-off{% endif %}" href="{% url 'manage_pro_edit' salon.slug p.pk %}">
+        <div class="mg-pro">
+          {% if p.photo %}<img src="{{ p.photo.url }}" alt="" class="mg-avatar">{% else %}<span class="mg-avatar">{{ p.display_name|first|upper }}</span>{% endif %}
+          <div>
+            <strong>{{ p.display_name }}</strong>
+            <span class="muted">
+              {% with n=p.services.all|length %}{% if n %}{{ n }} prestation{{ n|pluralize }} sur {{ n_services }}{% else %}Toutes les prestations{% endif %}{% endwith %}
+              · {% if p.working_hours.all %}horaires personnalisés{% else %}horaires du salon{% endif %}
+              {% if p.upcoming %} · {{ p.upcoming }} rdv à venir{% endif %}
+            </span>
+          </div>
+        </div>
+        <div class="mg-item-side">
+          {% if not p.is_active %}<span class="status status-wait">Ne fait plus partie de l'équipe</span>
+          {% elif not p.is_accepting_bookings %}<span class="status status-wait">Non réservable</span>
+          {% else %}<span class="status status-ok">Réservable</span>{% endif %}
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty">
+    <p class="empty-title">Aucun coiffeur pour l'instant</p>
+    <p class="muted">Ajoutez-vous si vous coiffez, puis votre équipe.</p>
+  </div>
+{% endif %}
+{% endblock %}

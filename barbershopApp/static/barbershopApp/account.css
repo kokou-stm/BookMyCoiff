@@ -68,7 +68,7 @@
 
 /* Messages */
 .flash { list-style: none; padding: 0; margin: 0 0 20px; }
-.flash li { background: #ecfdf3; color: #166534; border-radius: 10px; padding: 12px 14px; font-weight: 500; }
+.flash li { color: var(--ink); border-left: 3px solid var(--ink); padding: 4px 0 4px 12px; font-weight: 500; }
 
 /* Connexion */
 .auth-box { max-width: 420px; margin: 24px auto 0; }
@@ -85,9 +85,9 @@
 .salon-row-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .salon-row-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .salon-row-title h2 { font-size: 1.15rem; }
-.status { font-size: .78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
-.status-ok { background: #dcfce7; color: #166534; }
-.status-wait { background: #fef3c7; color: #92400e; }
+.status { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.status-ok { color: var(--ink-2); }
+.status-wait { color: #92400e; }
 
 @media (max-width: 640px) {
   .form-card { padding: 20px 16px; }
@@ -198,10 +198,9 @@ a.bk-day:hover { border-color: var(--accent); }
 /* Confirmation */
 .bk-done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; }
 .bk-done h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.03em; font-weight: 800; }
-.bk-done-icon {
-  width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
-  background: #dcfce7; color: #166534; font-size: 1.8rem; font-weight: 800;
-}
+.bk-qr { width: 168px; margin-top: 6px; }
+.bk-qr svg { display: block; width: 100%; height: auto; }
+.bk-qr-hint { font-size: .82rem; }
 .bk-code-box {
   display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 8px 0;
   background: var(--surface); border: 2px dashed var(--accent); border-radius: 16px; padding: 16px 28px;
@@ -228,3 +227,108 @@ a.bk-day:hover { border-color: var(--accent); }
   .booking-line { grid-template-columns: 1fr auto; }
   .booking-what { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Messages d'avertissement et d'erreur */
+.flash li + li { margin-top: 8px; }
+.flash .flash-warning { color: #92400e; border-color: #d97706; }
+.flash .flash-error { color: #991b1b; border-color: #dc2626; }
+
+/* ---------------------------------------------------------------------------
+   Espace gérant
+   --------------------------------------------------------------------------- */
+.mg-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.mg-head h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.03em; font-weight: 800; margin-bottom: 6px; }
+.mg-head .muted { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+.mg-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
+.mg-tabs a {
+  padding: 10px 14px; color: var(--muted); font-weight: 600; text-decoration: none; white-space: nowrap;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.mg-tabs a:hover { color: var(--ink); }
+.mg-tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
+
+.mg-todo { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; font-size: .94rem; }
+.mg-todo ul { margin: 6px 0 0; padding-left: 18px; }
+
+.mg-section-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+
+/* Listes (prestations, équipe) */
+.mg-list { padding: 6px 0; }
+.mg-item {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 14px 22px; color: var(--ink); text-decoration: none; border-top: 1px solid var(--line);
+}
+.mg-item:first-child { border-top: 0; }
+.mg-item:hover { background: var(--bg); }
+.mg-item > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mg-item .muted { font-size: .88rem; }
+.mg-item-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; text-align: right; }
+.mg-item.is-off { opacity: .6; }
+.mg-pro { flex-direction: row !important; align-items: center; gap: 12px !important; }
+.mg-pro > div { display: flex; flex-direction: column; gap: 2px; }
+.mg-avatar {
+  width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none;
+  display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 800;
+}
+
+/* Formulaires */
+.mg-form h2 { font-size: 1.15rem; margin-bottom: 14px; }
+.mg-form [hidden] { display: none !important; }
+.mg-form-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.mg-delete { margin-top: 14px; text-align: right; }
+.mg-danger { color: #b91c1c !important; }
+.mg-checkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.mg-hours { margin-top: 14px; }
+[data-custom-hours] > .help { display: block; margin-top: 4px; }
+.btn-link { background: none; border: 0; padding: 0; font: inherit; font-size: .85rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.btn-link:hover { color: var(--ink); }
+
+.mg-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.mg-cols > div { display: flex; flex-direction: column; gap: 20px; }
+.mg-override { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: .92rem; }
+.mg-override:first-of-type { border-top: 0; }
+
+/* Rendez-vous du jour */
+.mg-daynav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.mg-datepick input { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.mg-strip { margin-bottom: 16px; }
+.mg-strip .bk-day-month { text-transform: none; }
+.mg-day { padding: 8px 22px 12px; }
+.mg-day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 12px 0; }
+.mg-day-head h2 { font-size: 1.1rem; }
+.mg-bk { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.mg-bk-time { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.mg-bk-time strong { font-size: 1.05rem; }
+.mg-bk-time .muted { font-size: .82rem; }
+.mg-bk-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: .92rem; }
+.mg-bk-client { font-size: 1rem; }
+.mg-bk-note { font-style: italic; }
+.mg-bk-code { font-family: ui-monospace, Menlo, monospace; font-size: .8rem; }
+.mg-bk-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.mg-bk.is-cancelled { opacity: .55; }
+.mg-bk.is-cancelled .mg-bk-client { text-decoration: line-through; }
+.mg-empty { padding: 18px 0; border-top: 1px solid var(--line); }
+
+@media (max-width: 800px) {
+  .mg-cols { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .mg-item { padding: 12px 16px; }
+  .mg-day { padding: 4px 16px 8px; }
+  .mg-bk { grid-template-columns: 52px 1fr; }
+  .mg-bk-side { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; align-items: center; }
+}
+.salon-row-todo { color: #92400e; font-size: .9rem; font-weight: 500; }
+.salon-row-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+
+/* Listes déroulantes, comme les champs texte */
+.field select {
+  font: inherit; color: var(--ink); background: var(--surface); width: 100%;
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+}
+.field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.form-section > .help { display: block; margin-top: 4px; }
+/* Grille des horaires dans une colonne étroite */
+.mg-cols .hours-row { grid-template-columns: minmax(96px, 1fr) minmax(0, 112px) 14px minmax(0, 112px); }
+.mg-notice { background: #fffbeb; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: .9rem; color: #92400e; }

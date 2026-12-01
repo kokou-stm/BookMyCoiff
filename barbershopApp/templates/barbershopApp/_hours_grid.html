@@ -1,0 +1,10 @@
+<div class="hours-table">
+  {% for row in form.hours_rows %}
+    <div class="hours-row">
+      <label class="check">{{ row.open }} {{ row.label }}</label>
+      {{ row.start }}<span class="muted">à</span>{{ row.end }}
+      {% for error in row.start.errors %}<small class="error">{{ error }}</small>{% endfor %}
+      {% for error in row.end.errors %}<small class="error">{{ error }}</small>{% endfor %}
+    </div>
+  {% endfor %}
+</div>

@@ -5,7 +5,6 @@
 {% block content %}
 <div class="bk-done">
   {% if just_booked %}
-    <p class="bk-done-icon" aria-hidden="true">✓</p>
     <h1>C'est réservé !</h1>
     <p class="muted">Gardez ce code : avec votre téléphone, il permet de retrouver ou d'annuler votre réservation.</p>
   {% else %}
@@ -16,6 +15,8 @@
     <span class="muted">Code de réservation</span>
     <strong class="bk-code" id="booking-code">{{ booking.code }}</strong>
     <button type="button" class="btn btn-light btn-sm" data-copy="{{ booking.code }}">Copier le code</button>
+    <div class="bk-qr">{{ qr_svg }}</div>
+    <span class="muted bk-qr-hint">Montrez-le au salon, ou faites une capture d'écran.</span>
   </div>
 
   {% if booking.is_active %}

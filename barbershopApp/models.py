@@ -193,11 +193,11 @@ class Professional(TimestampedModel):
         return f"{self.display_name} ({self.salon})"
 
     def base_ranges_for(self, day: date_type) -> list[tuple[time, time]]:
-        own = [
-            (h.start_time, h.end_time)
-            for h in self.working_hours.filter(weekday=day.weekday()).order_by("start_time")
-        ]
-        return own if own else self.salon.opening_ranges_for(day)
+        """Horaires personnalisés s'il en a (un jour sans plage = repos), sinon ceux du salon."""
+        hours = list(self.working_hours.all())
+        if not hours:
+            return self.salon.opening_ranges_for(day)
+        return sorted((h.start_time, h.end_time) for h in hours if h.weekday == day.weekday())
 
     def availability_for(self, day: date_type) -> list[tuple[time, time]]:
         """Plages réservables du pro pour `day`, triées et fusionnées."""
@@ -293,7 +293,8 @@ class OpeningHours(TimeRangeMixin):
 
 
 class WorkingHours(TimeRangeMixin):
-    """Horaires habituels d'un pro. S'il n'en a aucun pour un jour, ceux du salon s'appliquent."""
+    """Horaires personnalisés d'un pro. S'il n'en a aucun, ceux du salon s'appliquent ;
+    s'il en a, les jours sans plage sont ses jours de repos."""
 
     professional = models.ForeignKey(
         Professional, on_delete=models.CASCADE, related_name="working_hours"
@@ -421,8 +422,11 @@ class Booking(TimestampedModel):
         CONFIRMED = "confirmed", "Confirmée"
         CANCELLED_BY_CLIENT = "cancelled_client", "Annulée par le client"
         CANCELLED_BY_SALON = "cancelled_salon", "Annulée par le salon"
+        # Après le rendez-vous, notés par le salon
+        COMPLETED = "completed", "Venu"
+        NO_SHOW = "no_show", "Absent"
 
-    code = models.CharField(max_length=12, unique=True, editable=False)
+    code =models.CharField(max_length=12, unique=True, editable=False)
     salon = models.ForeignKey(Salon, on_delete=models.CASCADE, related_name="bookings")
     professional = models.ForeignKey(
         Professional, on_delete=models.SET_NULL, null=True, related_name="bookings", verbose_name="coiffeur"
@@ -473,4 +477,4 @@ class Booking(TimestampedModel):
 
     @property
     def is_cancelled(self) -> bool:
-        return self.status != self.Status.CONFIRMED
+        return self.status in (self.Status.CANCELLED_BY_CLIENT, self.Status.CANCELLED_BY_SALON)
