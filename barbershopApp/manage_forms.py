@@ -1,5 +1,3 @@
-"""Formulaires de l'espace gérant (prestations, équipe, horaires, absences, fiche du salon)."""
-
 from datetime import timedelta
 
 from django import forms
@@ -11,9 +9,7 @@ from .models import AvailabilityOverride, Professional, Service
 
 MAX_ABSENCE_DAYS = 60
 
-
 class SalonInfoForm(forms.ModelForm):
-    """Fiche du salon, sans les horaires (onglet à part)."""
 
     class Meta(SalonForm.Meta):
         fields = SalonForm.Meta.fields + ["is_accepting_bookings"]
@@ -27,20 +23,17 @@ class SalonInfoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["cover_photo"].label = "Photo de couverture"
 
-
 class SalonHoursForm(WeeklyHoursMixin, forms.Form):
     def __init__(self, *args, salon, **kwargs):
         super().__init__(*args, **kwargs)
         rows = list(salon.opening_hours.all())
         self.add_hours_fields(hours_by_day(rows))
-        # La grille n'a qu'une plage par jour : une pause de midi enregistrée serait fusionnée
         self.has_breaks = len(rows) > len({h.weekday for h in rows})
 
     def clean(self):
         cleaned = super().clean()
         self.clean_weekly_hours(cleaned)
         return cleaned
-
 
 class ServiceForm(forms.ModelForm):
     class Meta:
@@ -79,7 +72,6 @@ class ServiceForm(forms.ModelForm):
         if others.exists():
             raise forms.ValidationError("Vous avez déjà une prestation avec ce nom.")
         return name
-
 
 class ProfessionalForm(WeeklyHoursMixin, forms.ModelForm):
     custom_hours = forms.BooleanField(
@@ -126,7 +118,6 @@ class ProfessionalForm(WeeklyHoursMixin, forms.ModelForm):
             if not self.weekly_hours and not self.errors:
                 self.add_error("custom_hours", "Indiquez au moins un jour de travail.")
         else:
-            # Grille ignorée : on ne la valide pas
             for name in list(self.errors):
                 if name.startswith("day"):
                     del self.errors[name]
@@ -143,9 +134,7 @@ class ProfessionalForm(WeeklyHoursMixin, forms.ModelForm):
             )
         return pro
 
-
 class AbsenceForm(forms.Form):
-    """Absence, fermeture ou ouverture exceptionnelle, pour un coiffeur ou tout le salon."""
 
     ALL = "all"
 

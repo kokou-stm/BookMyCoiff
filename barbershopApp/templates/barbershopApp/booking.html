@@ -19,7 +19,6 @@
 {% else %}
 
 <div class="bk">
-  {# 1. Prestation #}
   <section class="bk-step{% if service %} is-done{% endif %}">
     <h2><span class="bk-num">1</span> Prestation</h2>
     {% if service %}
@@ -42,7 +41,6 @@
     {% endif %}
   </section>
 
-  {# 2. Coiffeur #}
   {% if service %}
   <section class="bk-step{% if pro_chosen %} is-done{% endif %}">
     <h2><span class="bk-num">2</span> Coiffeur</h2>
@@ -71,7 +69,6 @@
   </section>
   {% endif %}
 
-  {# 3. Jour #}
   {% if pro_chosen %}
   <section class="bk-step{% if day %} is-done{% endif %}">
     <h2><span class="bk-num">3</span> Jour</h2>
@@ -99,7 +96,6 @@
   </section>
   {% endif %}
 
-  {# 4. Heure #}
   {% if day %}
   <section class="bk-step{% if form %} is-done{% endif %}">
     <h2><span class="bk-num">4</span> Heure <span class="muted bk-sub">· {{ day|date:"l j F" }}</span></h2>
@@ -118,7 +114,6 @@
   </section>
   {% endif %}
 
-  {# 5. Coordonnées #}
   {% if form %}
   <section class="bk-step bk-step-final" id="coordonnees">
     <h2><span class="bk-num">5</span> Vos coordonnées</h2>

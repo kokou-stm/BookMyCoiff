@@ -42,6 +42,9 @@
   </div>
 
   {% if can_cancel %}
+    <div class="bk-move">
+      <a class="btn btn-primary" href="{% url 'booking_move' booking.code %}">Changer de jour ou d'heure</a>
+    </div>
     <form method="post" action="{% url 'booking_cancel' booking.code %}" class="bk-cancel"
           onsubmit="return confirm('Annuler cette réservation ?');">
       {% csrf_token %}

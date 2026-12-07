@@ -7,8 +7,7 @@ from rest_framework.test import APITestCase
 
 from .models import AvailabilityOverride, Booking, OpeningHours, Professional, Salon, Service, WorkingHours
 
-MONDAY = date(2026, 11, 23)  # un lundi
-
+MONDAY = date(2026, 11, 23)
 
 class AvailabilityTests(TestCase):
     @classmethod
@@ -18,7 +17,6 @@ class AvailabilityTests(TestCase):
             owner=owner, name="Salon Test", slug="salon-test", phone="000",
             address="1 rue X", city="Lomé", latitude=6.13, longitude=1.22,
         )
-        # Lundi 9h-12h et 14h-19h (pause midi)
         OpeningHours.objects.create(salon=cls.salon, weekday=0, start_time=time(9), end_time=time(12))
         OpeningHours.objects.create(salon=cls.salon, weekday=0, start_time=time(14), end_time=time(19))
         cls.pro = Professional.objects.create(salon=cls.salon, display_name="Koffi")
@@ -30,14 +28,13 @@ class AvailabilityTests(TestCase):
         )
 
     def test_closed_on_day_without_hours(self):
-        self.assertEqual(self.pro.availability_for(date(2026, 11, 24)), [])  # mardi
+        self.assertEqual(self.pro.availability_for(date(2026, 11, 24)), [])
 
     def test_own_working_hours_replace_salon_hours(self):
         WorkingHours.objects.create(professional=self.pro, weekday=0, start_time=time(10), end_time=time(16))
         self.assertEqual(self.pro.availability_for(MONDAY), [(time(10), time(16))])
 
     def test_morning_adjustments(self):
-        # Le barbier ajoute 12h-14h (heures creuses) et bloque 16h-17h
         AvailabilityOverride.objects.create(
             professional=self.pro, date=MONDAY, kind="open", start_time=time(12), end_time=time(14)
         )
@@ -68,17 +65,11 @@ class AvailabilityTests(TestCase):
                 professional=self.pro, date=MONDAY, kind="closed", start_time=time(15), end_time=time(14)
             )
 
-
-# ---------------------------------------------------------------------------
-# API
-# ---------------------------------------------------------------------------
-
 def make_salon(owner, slug, lat=6.13, lng=1.22, published=True):
     return Salon.objects.create(
         owner=owner, name=slug.title(), slug=slug, phone="000", address="rue",
         city="Lomé", latitude=lat, longitude=lng, is_published=published,
     )
-
 
 class PublicApiTests(APITestCase):
     @classmethod
@@ -116,7 +107,6 @@ class PublicApiTests(APITestCase):
         bad = self.client.get(f"/api/professionals/{self.pro.id}/availability/", {"days": 99})
         self.assertEqual(bad.status_code, 400)
 
-
 class ManageApiTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
@@ -143,7 +133,7 @@ class ManageApiTests(APITestCase):
         self.assertEqual(r.status_code, 201, r.data)
         salon = Salon.objects.get(slug="neuf")
         self.assertEqual(salon.owner, self.other)
-        self.assertTrue(salon.is_published)  # valeur par défaut, le gérant ne la choisit pas
+        self.assertTrue(salon.is_published)
         self.assertIsNone(salon.base_rating)
 
     def test_owner_sees_only_own_salons(self):
@@ -182,7 +172,7 @@ class ManageApiTests(APITestCase):
         self.assertEqual(r.status_code, 200)
         self.pro.refresh_from_db()
         self.assertEqual(self.pro.bio, "Expert dégradés")
-        self.assertTrue(self.pro.is_active)  # réservé au gérant
+        self.assertTrue(self.pro.is_active)
         self.assertEqual(self.client.delete(f"/api/manage/professionals/{self.pro.id}/").status_code, 403)
 
     def test_barber_sets_morning_override(self):
@@ -203,7 +193,6 @@ class ManageApiTests(APITestCase):
             "professional": self.pro.id, "date": "2026-11-23", "kind": "closed",
         })
         self.assertEqual(r.status_code, 400)
-
 
 class HomePageTests(TestCase):
     @classmethod
@@ -235,9 +224,8 @@ class HomePageTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.context["page"].paginator.count, 2)
 
-
     def test_what_and_where_search(self):
-        r = self.client.get("/", {"search": "natt"})  # nom de service
+        r = self.client.get("/", {"search": "natt"})
         self.assertEqual([s.slug for s in r.context["page"].object_list], ["tresses-ama"])
         r = self.client.get("/", {"where": "lom"})
         self.assertEqual(r.context["page"].paginator.count, 2)
@@ -248,7 +236,7 @@ class HomePageTests(TestCase):
         r = self.client.get("/", {"service_category": "braids", "where": "lom"})
         tiles = {t["key"]: t for t in r.context["service_tiles"]}
         self.assertTrue(tiles["braids"]["active"])
-        self.assertNotIn("service_category", tiles["braids"]["url"])  # re-clic = retirer le filtre
+        self.assertNotIn("service_category", tiles["braids"]["url"])
         self.assertIn("where=lom", tiles["braids"]["url"])
         self.assertIn("service_category=beard", tiles["beard"]["url"])
 
@@ -259,7 +247,7 @@ class HomePageTests(TestCase):
         self.assertEqual([s.slug for s in r.context["page"].object_list], ["tresses-ama"])
         r = self.client.get("/", {"open": "true"})
         self.assertEqual([s.slug for s in r.context["page"].object_list], ["tresses-ama"])
-        r = self.client.get("/", {"min_rating": "x"})  # ignoré, pas d'erreur
+        r = self.client.get("/", {"min_rating": "x"})
         self.assertEqual(r.context["page"].paginator.count, 2)
         self.assertContains(r, 'name="min_rating"')
 
@@ -284,8 +272,6 @@ class CoverPhotoTests(TestCase):
         r = self.client.get("/api/salons/cover/")
         self.assertTrue(r.data["cover_photo"].endswith("/media/salons/covers/facade.jpg"))
 
-
-
 class SalonRegisterTests(TestCase):
     URL = "/inscrire-mon-salon/"
 
@@ -294,7 +280,6 @@ class SalonRegisterTests(TestCase):
             "name": "Coupe Royale", "phone": "+228 90 11 22 33", "address": "5 rue des Palmiers",
             "city": "Lomé", "latitude": "6.130000", "longitude": "1.220000", "workstation_count": "2",
             "owner_is_pro": "on",
-            # lundi ouvert 9h-18h, les autres jours fermés
             "day0_open": "on", "day0_start": "09:00", "day0_end": "18:00",
         }
         data.update(extra)
@@ -321,18 +306,16 @@ class SalonRegisterTests(TestCase):
         self.assertTrue(user.check_password("coupe-royale-2026"))
         salon = Salon.objects.get(owner=user)
         self.assertEqual(salon.slug, "coupe-royale")
-        self.assertTrue(salon.is_published)  # publié dès l'inscription
+        self.assertTrue(salon.is_published)
         self.assertEqual(list(salon.opening_hours.values_list("weekday", "start_time", "end_time")),
                          [(0, time(9), time(18))])
         self.assertEqual(salon.professionals.get().user, user)
-        # Connecté automatiquement
         self.assertContains(self.client.get("/mes-salons/"), "Publié")
 
     def test_double_submit_does_not_duplicate_or_fail(self):
-        """2e envoi du même formulaire (réponse du 1er abandonnée) : pas d'erreur « e-mail existe »."""
         data = {**self.salon_data(), **self.account_data()}
         self.client.post(self.URL, data)
-        second = Client().post(self.URL, data, follow=True)  # navigateur sans le cookie du 1er envoi
+        second = Client().post(self.URL, data, follow=True)
         self.assertRedirects(second, "/mes-salons/")
         self.assertContains(second, "est en ligne")
         self.assertEqual(Salon.objects.count(), 1)
@@ -361,7 +344,7 @@ class SalonRegisterTests(TestCase):
         response = self.client.post(self.URL, self.salon_data(owner_is_pro=""))
         self.assertRedirects(response, "/mes-salons/")
         salon = Salon.objects.exclude(slug="coupe-royale").get()
-        self.assertEqual(salon.slug, "coupe-royale-2")  # slug unique
+        self.assertEqual(salon.slug, "coupe-royale-2")
         self.assertEqual(salon.owner, owner)
         self.assertFalse(salon.professionals.exists())
 
@@ -393,9 +376,7 @@ class SalonRegisterTests(TestCase):
     def test_home_links_to_register_page(self):
         self.assertContains(self.client.get("/"), 'href="/inscrire-mon-salon/"')
 
-
 class BookingTests(TestCase):
-    """Réservation client sans compte : créneaux, code, consultation, annulation."""
 
     @classmethod
     def setUpTestData(cls):
@@ -408,7 +389,7 @@ class BookingTests(TestCase):
             owner=cls.owner, name="Salon Résa", slug="salon-resa", phone="+228 90 00 00 00",
             address="1 rue X", city="Lomé", latitude=6.13, longitude=1.22, workstation_count=2,
         )
-        for weekday in range(7):  # ouvert tous les jours 9h-12h : les tests ne dépendent pas du jour
+        for weekday in range(7):
             OpeningHours.objects.create(salon=cls.salon, weekday=weekday, start_time=time(9), end_time=time(12))
         cls.service = Service.objects.create(salon=cls.salon, name="Coupe", price=2500, duration_minutes=30)
         cls.koffi = Professional.objects.create(salon=cls.salon, display_name="Koffi")
@@ -426,14 +407,12 @@ class BookingTests(TestCase):
             "client_name": "Ama", "client_phone": phone,
         })
 
-    # --- Créneaux -------------------------------------------------------------
-
     def test_slots_every_15_minutes_within_opening_hours(self):
         from .booking import available_times
 
         times = available_times(self.salon, self.service, self.day)
         self.assertEqual(list(times)[0], 9 * 60)
-        self.assertEqual(list(times)[-1], 11 * 60 + 30)  # 11h30 + 30 min = 12h, la fermeture
+        self.assertEqual(list(times)[-1], 11 * 60 + 30)
         self.assertEqual(len(times), 11)
         self.assertEqual({p.display_name for p in times[9 * 60]}, {"Koffi", "Yao"})
 
@@ -448,7 +427,6 @@ class BookingTests(TestCase):
 
         create_booking(salon=self.salon, service=self.service, professional=None, day=self.day,
                        start=time(9), client_name="B", client_phone="90000002")
-        # 2 postes occupés de 9h à 9h30 : plus rien qui chevauche ce créneau
         times = available_times(self.salon, self.service, self.day)
         for minute in (9 * 60, 9 * 60 + 15):
             self.assertNotIn(minute, times)
@@ -463,7 +441,7 @@ class BookingTests(TestCase):
 
         now = timezone.make_aware(datetime.combine(self.day, time(10, 5)))
         times = available_times(self.salon, self.service, self.day, now=now)
-        self.assertEqual(list(times)[0], 10 * 60 + 45)  # 10h05 + 30 min, arrondi au quart d'heure
+        self.assertEqual(list(times)[0], 10 * 60 + 45)
 
     def test_closed_salon_has_no_slots(self):
         from .booking import available_times
@@ -471,8 +449,6 @@ class BookingTests(TestCase):
         self.salon.is_accepting_bookings = False
         self.salon.save()
         self.assertEqual(available_times(self.salon, self.service, self.day), {})
-
-    # --- Parcours client ---------------------------------------------------------
 
     def test_booking_page_steps(self):
         self.assertContains(self.client.get(self.url()), "Coupe")
@@ -497,7 +473,6 @@ class BookingTests(TestCase):
         page = self.client.get(f"/reservation/{booking.code}/?new=1")
         self.assertContains(page, "C'est réservé")
         self.assertContains(page, booking.code)
-        # QR code vers « Retrouver ma réservation », code prérempli
         self.assertContains(page, 'aria-label="QR code de la réservation"')
         lookup = self.client.get(f"/reservation/?code={booking.code}")
         self.assertContains(lookup, f'value="{booking.code}"')
@@ -513,7 +488,6 @@ class BookingTests(TestCase):
         self.assertRedirects(stranger.get(f"/reservation/{code}/"), f"/reservation/?code={code}")
         bad = stranger.post("/reservation/", {"code": code, "phone": "90 99 99 99"})
         self.assertContains(bad, "Aucune réservation ne correspond")
-        # Même numéro écrit autrement + code en minuscules : retrouvé
         ok = stranger.post("/reservation/", {"code": code.lower(), "phone": "90112233"})
         self.assertRedirects(ok, f"/reservation/{code}/")
         self.assertContains(stranger.get(f"/reservation/{code}/"), code)
@@ -555,6 +529,63 @@ class BookingTests(TestCase):
         self.client.force_login(self.owner)
         self.assertContains(self.client.get("/mes-salons/"), "Ama")
 
+    def test_move_booking_keeps_code_and_frees_old_slot(self):
+        from .booking import available_times
+        from .models import Booking
+
+        self.book(pro=self.koffi.pk)
+        booking = Booking.objects.get()
+        move_url = f"/reservation/{booking.code}/deplacer/"
+        self.assertContains(self.client.get(f"/reservation/{booking.code}/"), "Changer de jour ou d'heure")
+        page = self.client.get(f"{move_url}?date={self.day.isoformat()}")
+        self.assertContains(page, "09:30")
+        self.assertContains(page, "09:15")
+
+        response = self.client.post(move_url, {"date": self.day.isoformat(), "time": "10:15"})
+        self.assertRedirects(response, f"/reservation/{booking.code}/")
+        booking.refresh_from_db()
+        self.assertEqual((booking.start_time, booking.end_time), (time(10, 15), time(10, 45)))
+        self.assertEqual(booking.professional, self.koffi)
+        self.assertEqual(booking.status, Booking.Status.CONFIRMED)
+        koffi_times = available_times(self.salon, self.service, self.day, professional=self.koffi)
+        self.assertIn(9 * 60, koffi_times)
+        self.assertNotIn(10 * 60 + 15, koffi_times)
+
+    def test_move_to_taken_slot_is_refused(self):
+        from .models import Booking
+
+        self.book(start="09:00", pro=self.koffi.pk, phone="90000001")
+        mine = Booking.objects.get()
+        other = self.book(start="10:00", pro=self.koffi.pk, phone="90000002", client=Client())
+        self.assertEqual(other.status_code, 302)
+        response = self.client.post(f"/reservation/{mine.code}/deplacer/",
+                                    {"date": self.day.isoformat(), "time": "10:00"})
+        self.assertContains(response, "plus disponible")
+        mine.refresh_from_db()
+        self.assertEqual(mine.start_time, time(9))
+
+    def test_move_with_any_pro(self):
+        from .models import Booking
+
+        self.book(start="09:00", pro=self.koffi.pk, phone="90000001")
+        mine = Booking.objects.get()
+        self.book(start="10:00", pro=self.koffi.pk, phone="90000002", client=Client())
+        self.client.post(f"/reservation/{mine.code}/deplacer/",
+                         {"pro": "any", "date": self.day.isoformat(), "time": "10:00"})
+        mine.refresh_from_db()
+        self.assertEqual((mine.start_time, mine.professional), (time(10), self.yao))
+
+    def test_cannot_move_without_access_or_after_cancel(self):
+        from .models import Booking
+
+        self.book()
+        booking = Booking.objects.get()
+        stranger = Client()
+        self.assertRedirects(stranger.get(f"/reservation/{booking.code}/deplacer/"),
+                             f"/reservation/?code={booking.code}")
+        self.client.post(f"/reservation/{booking.code}/annuler/")
+        response = self.client.get(f"/reservation/{booking.code}/deplacer/")
+        self.assertRedirects(response, f"/reservation/{booking.code}/", fetch_redirect_response=False)
 
 class AccountTests(TestCase):
     def setUp(self):
@@ -592,7 +623,7 @@ class AccountTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         link = next(line for line in mail.outbox[0].body.splitlines() if "/mot-de-passe-oublie/" in line).strip()
         path = link.split("://", 1)[1].split("/", 1)[1]
-        form = self.client.get("/" + path, follow=True)  # redirige vers l'URL « set-password »
+        form = self.client.get("/" + path, follow=True)
         response = self.client.post(form.redirect_chain[-1][0], {
             "new_password1": "tout-neuf-2027", "new_password2": "tout-neuf-2027",
         })
@@ -606,7 +637,6 @@ class AccountTests(TestCase):
         self.assertContains(response, "pas encore disponible")
         self.assertEqual(len(mail.outbox), 0)
 
-
 class WeeklyScheduleTests(TestCase):
     def test_custom_hours_make_other_days_off(self):
         owner = get_user_model().objects.create_user("g-week")
@@ -617,11 +647,9 @@ class WeeklyScheduleTests(TestCase):
         pro = Professional.objects.create(salon=salon, display_name="Koffi")
         WorkingHours.objects.create(professional=pro, weekday=0, start_time=time(10), end_time=time(16))
         self.assertEqual(pro.availability_for(MONDAY), [(time(10), time(16))])
-        self.assertEqual(pro.availability_for(date(2026, 11, 24)), [])  # mardi : repos
-
+        self.assertEqual(pro.availability_for(date(2026, 11, 24)), [])
 
 class ManageSpaceTests(TestCase):
-    """Espace gérant : accès réservé au propriétaire, prestations, équipe, horaires, rendez-vous."""
 
     @classmethod
     def setUpTestData(cls):
@@ -663,7 +691,6 @@ class ManageSpaceTests(TestCase):
         service = self.salon.services.get()
         self.assertEqual((service.price, service.blocked_minutes), (3000, 40))
 
-        # Nom en double refusé (sans tenir compte des majuscules)
         response = self.client.post(self.base("prestations/nouvelle/"), {
             "name": "coupe HOMME", "category": "haircut", "price": "1", "duration_minutes": "30", "buffer_minutes": "0",
         })
@@ -698,7 +725,6 @@ class ManageSpaceTests(TestCase):
         self.assertEqual(list(pro.working_hours.values_list("weekday", "start_time", "end_time")),
                          [(0, time(10), time(16))])
 
-        # Retour aux horaires du salon
         self.client.post(self.base(f"equipe/{pro.pk}/"), {
             "display_name": "Yao", "years_of_experience": "4", "is_active": "on", "is_accepting_bookings": "on",
         })
@@ -731,7 +757,7 @@ class ManageSpaceTests(TestCase):
             "all_day": "on", "reason": "Congés",
         }, follow=True)
         self.assertContains(response, "1 rendez-vous déjà pris")
-        self.assertEqual(AvailabilityOverride.objects.filter(reason="Congés").count(), 4)  # 2 coiffeurs × 2 jours
+        self.assertEqual(AvailabilityOverride.objects.filter(reason="Congés").count(), 4)
         self.assertEqual(yao.availability_for(day), [])
 
     def test_booking_actions(self):
@@ -750,7 +776,6 @@ class ManageSpaceTests(TestCase):
         future = make(timezone.localdate() + timedelta(days=3))
         past = make(timezone.localdate() - timedelta(days=1))
 
-        # Un rendez-vous à venir ne peut pas être marqué « venu », mais peut être annulé
         self.client.post(self.base(f"rdv/{future.code}/completed/"))
         future.refresh_from_db()
         self.assertEqual(future.status, Booking.Status.CONFIRMED)
@@ -759,7 +784,6 @@ class ManageSpaceTests(TestCase):
         future.refresh_from_db()
         self.assertEqual(future.status, Booking.Status.CANCELLED_BY_SALON)
 
-        # Un rendez-vous passé : venu / absent / corriger, mais plus annulable
         self.client.post(self.base(f"rdv/{past.code}/cancel/"))
         past.refresh_from_db()
         self.assertEqual(past.status, Booking.Status.CONFIRMED)
@@ -783,4 +807,4 @@ class ManageSpaceTests(TestCase):
         self.salon.refresh_from_db()
         self.assertEqual((self.salon.address, self.salon.workstation_count, self.salon.is_accepting_bookings),
                          ("2 rue Y", 3, False))
-        self.assertEqual(self.salon.slug, "salon-gerant")  # le lien public ne change pas
+        self.assertEqual(self.salon.slug, "salon-gerant")

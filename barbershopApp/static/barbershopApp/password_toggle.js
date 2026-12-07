@@ -1,4 +1,3 @@
-// Bouton « Afficher / Masquer » sur chaque champ mot de passe
 (function () {
   document.querySelectorAll('input[type="password"]').forEach(function (input) {
     const wrap = document.createElement("div");

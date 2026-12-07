@@ -90,7 +90,6 @@
     </div>
   </div>
 
-  <!-- Visuel collé au coin supérieur droit, bord gauche en courbe + liseré -->
   <div class="hero-visual" aria-hidden="true">
     <svg width="0" height="0" class="sr-only">
       <clipPath id="hero-curve" clipPathUnits="objectBoundingBox">
@@ -104,7 +103,6 @@
     </div>
   </div>
 </section>
-
 
 <main class="container results">
   <div class="results-head">
@@ -185,28 +183,6 @@
   {% endif %}
 </main>
 
-<!--section class="services-band">
-  <div class="container">
-    <h2 class="section-title">Trouver par service</h2>
-    <div class="tiles">
-      {% for tile in service_tiles %}
-        <a href="{{ tile.url }}" class="tile tile-{{ tile.key }}{% if tile.active %} is-active{% endif %}"{% if tile.active %} aria-current="true"{% endif %}>
-          <span class="tile-art">
-            {% if tile.key == "haircut" %}<svg viewBox="0 0 48 48"><circle cx="14" cy="34" r="6"/><circle cx="34" cy="34" r="6"/><path d="M18 30 36 8M30 30 12 8"/></svg>
-            {% elif tile.key == "beard" %}<svg viewBox="0 0 48 48"><path d="M8 14h22l8 6-8 6H8z"/><path d="M14 26v14"/></svg>
-            {% elif tile.key == "braids" %}<svg viewBox="0 0 48 48"><path d="M18 6c-6 6 6 10 0 16s6 10 0 16"/><path d="M30 6c-6 6 6 10 0 16s6 10 0 16"/></svg>
-            {% elif tile.key == "color" %}<svg viewBox="0 0 48 48"><path d="M24 6s12 14 12 22a12 12 0 0 1-24 0c0-8 12-22 12-22z"/></svg>
-            {% elif tile.key == "care" %}<svg viewBox="0 0 48 48"><path d="M24 6v8M24 34v8M6 24h8M34 24h8M12 12l5 5M31 31l5 5M36 12l-5 5M17 31l-5 5"/></svg>
-            {% elif tile.key == "styling" %}<svg viewBox="0 0 48 48"><path d="M8 16h32v8H8z"/><path d="M12 24v14M18 24v14M24 24v14M30 24v14M36 24v14"/></svg>
-            {% else %}<svg viewBox="0 0 48 48"><circle cx="12" cy="24" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="36" cy="24" r="3"/></svg>{% endif %}
-          </span>
-          <span class="tile-label">{{ tile.label }}</span>
-        </a>
-      {% endfor %}
-    </div>
-  </div>
-</section-->
-
 <footer class="footer">
   <div class="container">
     <span>© BookMyCoiff · <a href="{% url 'booking_lookup' %}" class="link">Retrouver ma réservation</a></span>
@@ -214,7 +190,6 @@
   </div>
 </footer>
 
-<!-- Fiche salon : s'ouvre par-dessus la liste, sans changer de page -->
 <dialog id="salon-modal" class="modal" aria-labelledby="modal-title">
   <button type="button" class="modal-close" aria-label="Fermer">×</button>
   <div class="modal-body" id="modal-body"></div>

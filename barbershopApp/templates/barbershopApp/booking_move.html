@@ -1,0 +1,90 @@
+{% extends "barbershopApp/base.html" %}
+
+{% block title %}Déplacer ma réservation — BookMyCoiff{% endblock %}
+
+{% block content %}
+<div class="form-head">
+  <a href="{% url 'booking_detail' booking.code %}" class="link back-link">← Ma réservation</a>
+  <h1>Déplacer mon rendez-vous</h1>
+  <p class="muted">Actuellement : <strong>{{ booking.date|date:"l j F" }} à {{ booking.start_time|time:"H:i" }}</strong>
+    · {{ booking.service_name }} · {{ salon.name }}</p>
+</div>
+
+{% if error %}<div class="form-errors">{{ error }}</div>{% endif %}
+
+<div class="bk">
+  <section class="bk-step is-done">
+    <h2><span class="bk-num">1</span> Coiffeur</h2>
+    <div class="bk-summary">
+      <span><strong>{% if any_pro %}Peu importe{% else %}{{ same_pro.display_name }}{% endif %}</strong>
+        {% if any_pro %}<span class="muted">· le premier coiffeur disponible</span>{% endif %}</span>
+      {% if same_pro %}
+        {% if any_pro %}<a href="?" class="link">Garder {{ same_pro.display_name }}</a>
+        {% else %}<a href="{{ any_pro_url }}" class="link">Voir tous les coiffeurs</a>{% endif %}
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="bk-step{% if day %} is-done{% endif %}">
+    <h2><span class="bk-num">2</span> Nouveau jour</h2>
+    <div class="bk-days">
+      {% for d in days %}
+        {% if d.count %}
+          <a href="{{ d.url }}" class="bk-day{% if d.active %} is-active{% endif %}"{% if d.active %} aria-current="date"{% endif %}>
+            <span class="bk-day-name">{{ d.day|date:"D" }}</span>
+            <span class="bk-day-num">{{ d.day|date:"j" }}</span>
+            <span class="bk-day-month">{{ d.day|date:"M" }}</span>
+          </a>
+        {% else %}
+          <span class="bk-day is-off" title="Complet ou fermé">
+            <span class="bk-day-name">{{ d.day|date:"D" }}</span>
+            <span class="bk-day-num">{{ d.day|date:"j" }}</span>
+            <span class="bk-day-month">{{ d.day|date:"M" }}</span>
+          </span>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% if not has_slots %}
+      <p class="muted bk-hint">Aucun autre créneau libre sur les deux prochaines semaines.
+        {% if not any_pro %}<a href="{{ any_pro_url }}" class="link">Voir avec les autres coiffeurs</a> ou appelez{% else %}Appelez{% endif %}
+        le salon : <a class="link" href="tel:{{ salon.phone }}">{{ salon.phone }}</a></p>
+    {% elif not day %}<p class="muted bk-hint">Les jours grisés sont complets ou fermés.</p>{% endif %}
+  </section>
+
+  {% if day %}
+  <section class="bk-step{% if start_label %} is-done{% endif %}">
+    <h2><span class="bk-num">3</span> Nouvelle heure <span class="muted bk-sub">· {{ day|date:"l j F" }}</span></h2>
+    {% for name, items in time_groups %}
+      <div class="bk-time-group">
+        <h3>{{ name }}</h3>
+        <div class="bk-times">
+          {% for t in items %}
+            <a href="{{ t.url }}#confirmer" class="bk-time{% if t.active %} is-active{% endif %}">{{ t.label }}</a>
+          {% endfor %}
+        </div>
+      </div>
+    {% empty %}
+      <p class="muted">Plus de créneau ce jour-là. Choisissez un autre jour.</p>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if start_label %}
+  <section class="bk-step bk-step-final" id="confirmer">
+    <h2><span class="bk-num">4</span> Confirmer</h2>
+    <div class="bk-recap">
+      <div><span class="muted">Avant</span><strong>{{ booking.date|date:"l j F" }} à {{ booking.start_time|time:"H:i" }}</strong></div>
+      <div><span class="muted">Après</span><strong>{{ day|date:"l j F" }} à {{ start_label }}</strong></div>
+    </div>
+    <form method="post" class="bk-form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="pro" value="{{ pro_param }}">
+      <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+      <input type="hidden" name="time" value="{{ start_label }}">
+      <button type="submit" class="btn btn-primary btn-block bk-submit">Déplacer le rendez-vous</button>
+      <p class="muted bk-hint">Votre ancien créneau est libéré. Le code de réservation reste le même.</p>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

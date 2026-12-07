@@ -26,7 +26,6 @@ h1, h2, h3, p { margin: 0; }
 .link { color: var(--accent); text-decoration: none; font-weight: 600; }
 .link:hover { text-decoration: underline; }
 
-/* Boutons */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   border: 1px solid transparent; border-radius: 10px; padding: 10px 16px;
@@ -44,7 +43,6 @@ h1, h2, h3, p { margin: 0; }
   outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px;
 }
 
-/* En-tête */
 .topbar { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
 .topbar-inner { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 72px; }
 .topbar-side { display: flex; justify-content: flex-end; align-items: center; gap: 18px; }
@@ -54,7 +52,6 @@ h1, h2, h3, p { margin: 0; }
 .logo span { color: var(--accent); }
 .btn-sm { padding: 6px 12px; font-size: .85rem; border-radius: 8px; }
 
-/* Hero */
 .hero { background: var(--ink); color: #fff; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 700px); align-items: center; min-height: 540px; padding-top: 40px; padding-bottom: 40px; }
 .hero h1 { font-size: clamp(2rem, 4vw, 3rem); text-wrap: balance; letter-spacing: -.035em; line-height: 1.08; font-weight: 800; max-width: 620px; }
@@ -81,7 +78,6 @@ h1, h2, h3, p { margin: 0; }
 .search-go svg { width: 24px; height: 24px; }
 .search-pill:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent), 0 14px 40px rgba(0, 0, 0, .35); }
 
-/* « Autour de moi » dans la barre de recherche */
 .search-locate {
   flex: none; display: inline-flex; align-items: center; gap: 6px; margin-right: 8px;
   padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
@@ -93,7 +89,6 @@ h1, h2, h3, p { margin: 0; }
 .search-locate.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .search-locate:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
 
-/* Bouton « Filtres » + panneau */
 .filters-bar { position: relative; display: flex; justify-content: flex-end; margin-top: 14px; }
 .filters-toggle {
   display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px;
@@ -140,12 +135,11 @@ h1, h2, h3, p { margin: 0; }
 
 .hero-pro { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 36px; font-weight: 600; }
 
-/* Visuel du hero : collé au coin supérieur droit, bord gauche en courbe + liseré crème */
 .hero { position: relative; }
 .hero-grid, .hero-text { position: relative; z-index: 2; }
-/* largeur = espace restant à droite du texte (700px) + 40px de marge, plafonnée à 32% */
+
 .hero-visual {
-  /* bottom : la courbe s'arrête au-dessus du bas du hero */
+
   position: absolute; top: 0; right: 0; bottom: 22%; z-index: 1; pointer-events: none;
   width: min(32%, calc(100% - max(16px, (100% - 1160px) / 2 + 16px) - 740px));
 }
@@ -156,11 +150,10 @@ h1, h2, h3, p { margin: 0; }
   left: 0; bottom: 14px; display: grid; place-items: center;
   background: linear-gradient(150deg, #e2733a 0%, #c2410c 45%, #7c2d12 100%);
 }
-/* object-position : garde le coiffeur et le client au centre de la courbe */
+
 .hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 12% center; }
 .sr-only { position: absolute; width: 0; height: 0; overflow: hidden; }
 
-/* Trouver par service */
 .services-band { background: var(--surface); padding: 48px 0 40px; border-top: 1px solid var(--line); }
 .section-title { font-size: 1.5rem; letter-spacing: -.02em; font-weight: 750; }
 .services-band .section-title { text-align: center; margin-bottom: 26px; }
@@ -191,13 +184,11 @@ h1, h2, h3, p { margin: 0; }
 .tile-styling { --tile-bg: #374151; --tile-ink: #fde68a; }
 .tile-other   { --tile-bg: #ececec; --tile-ink: #4a4f5a; }
 
-/* Résultats */
 .results { padding-top: 40px; padding-bottom: 56px; }
 .results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .results-head h2 { font-size: 1.5rem; }
 .results-head small { font-weight: 400; color: var(--muted); font-size: .9rem; }
 
-/* Carrousel horizontal des salons */
 .results-tools { display: flex; align-items: center; gap: 16px; }
 .rail-nav { display: flex; gap: 8px; }
 .rail-btn {
@@ -263,7 +254,6 @@ h1, h2, h3, p { margin: 0; }
 .footer { border-top: 1px solid var(--line); padding: 22px 0; font-size: .92rem; }
 .footer .container { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 
-/* Fiche salon (modale) */
 .modal {
   width: min(760px, calc(100% - 24px)); max-height: calc(100dvh - 48px);
   border: 0; border-radius: 18px; padding: 0; color: var(--ink); background: var(--surface);

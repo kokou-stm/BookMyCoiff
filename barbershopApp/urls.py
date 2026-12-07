@@ -4,24 +4,18 @@ from rest_framework.routers import APIRootView, DefaultRouter
 
 from . import views
 
-
 class PublicAPIRootView(APIRootView):
-    """Page d'accueil de l'API, visible sans connexion (les routes /manage/ restent protégées)."""
 
     permission_classes = [permissions.AllowAny]
-
 
 class Router(DefaultRouter):
     APIRootView = PublicAPIRootView
 
-
 router = Router()
 
-# Public
 router.register("salons", views.SalonViewSet, basename="salon")
 router.register("professionals", views.ProfessionalAvailabilityViewSet, basename="professional")
 
-# Espace prestataire
 router.register("manage/salons", views.ManageSalonViewSet, basename="manage-salon")
 router.register("manage/services", views.ManageServiceViewSet, basename="manage-service")
 router.register("manage/equipment", views.ManageEquipmentViewSet, basename="manage-equipment")

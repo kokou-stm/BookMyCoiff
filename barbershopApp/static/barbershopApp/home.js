@@ -1,4 +1,3 @@
-/* Page d'accueil BookMyCoiff : filtres auto, géolocalisation, fiche salon en fenêtre. */
 (function () {
   "use strict";
 
@@ -7,7 +6,6 @@
   const modalBody = document.getElementById("modal-body");
   const currency = document.body.dataset.currency || "";
 
-  // --- Petit utilitaire DOM (textContent partout : pas d'injection HTML) ---
   function h(tag, attrs, ...children) {
     const el = document.createElement(tag);
     for (const [key, value] of Object.entries(attrs || {})) {
@@ -36,8 +34,6 @@
       h("span", { class: "stars", style: `--pct:${pct}%` }), Number(rating).toFixed(1));
   }
 
-
-  // --- Panneau « Filtres » : on coche, puis « Appliquer » envoie le formulaire ---
   const filtersToggle = document.getElementById("filters-toggle");
   const filtersPanel = document.getElementById("filters-panel");
   const setPanel = (open) => {
@@ -61,7 +57,6 @@
     }
   });
 
-  // Ne pas envoyer de paramètres vides dans l'URL
   form.addEventListener("submit", () => {
     for (const input of form.querySelectorAll("input")) {
       if ((input.type === "hidden" || input.type === "search" || input.type === "radio") && !input.value) input.disabled = true;
@@ -72,10 +67,8 @@
     for (const input of form.querySelectorAll("input:disabled")) input.disabled = false;
   });
 
-  // --- Géolocalisation ---
   const locateBtn = document.getElementById("locate-btn");
   locateBtn.addEventListener("click", () => {
-    // Déjà localisé : un second clic retire le filtre
     if (locateBtn.classList.contains("is-on")) {
       form.elements.lat.value = "";
       form.elements.lng.value = "";
@@ -104,7 +97,6 @@
     );
   });
 
-  // --- Carrousel horizontal des salons ---
   const rail = document.getElementById("salon-rail");
   if (rail) {
     const prev = document.querySelector('[data-rail="prev"]');
@@ -114,7 +106,6 @@
       const card = rail.querySelector(".card");
       const gap = parseFloat(getComputedStyle(rail).columnGap) || 0;
       const cardWidth = card ? card.offsetWidth + gap : 300;
-      // avance d'autant de cartes entières que la largeur visible en contient
       return Math.max(cardWidth, Math.floor(rail.clientWidth / cardWidth) * cardWidth);
     };
     const update = () => {
@@ -130,7 +121,6 @@
     update();
   }
 
-  // --- Fiche salon ---
   document.addEventListener("click", (event) => {
     const trigger = event.target.closest("[data-salon]");
     if (trigger) openSalon(trigger.dataset.salon);
@@ -138,7 +128,7 @@
 
   modal.querySelector(".modal-close").addEventListener("click", () => modal.close());
   modal.addEventListener("click", (event) => {
-    if (event.target === modal) modal.close(); // clic sur le fond
+    if (event.target === modal) modal.close();
   });
   modal.addEventListener("close", () => setSalonParam(null));
 
@@ -171,12 +161,11 @@
 
   function renderSalon(s) {
     const settingPhotos = s.photos.filter((p) => p.kind === "setting");
-    // La couverture passe en premier dans la galerie (sans doublon si c'est déjà une photo « cadre »)
     if (s.cover_photo && !settingPhotos.some((p) => p.image === s.cover_photo)) {
       settingPhotos.unshift({ image: s.cover_photo, caption: s.name });
     }
     const workPhotos = s.photos.filter((p) => p.kind === "work");
-    const today = (new Date().getDay() + 6) % 7; // lundi = 0, comme Django
+    const today = (new Date().getDay() + 6) % 7;
 
     const gallery = settingPhotos.length
       ? h("div", { class: "gallery" }, settingPhotos.map((p) => h("img", { src: p.image, alt: p.caption || s.name, loading: "lazy" })))
@@ -280,7 +269,6 @@
     }));
   }
 
-  // Lien partageable : /?salon=<slug> ouvre directement la fiche
   const initialSlug = new URLSearchParams(window.location.search).get("salon");
   if (initialSlug) openSalon(initialSlug);
 })();

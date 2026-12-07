@@ -1,5 +1,3 @@
-/* Pages prestataire : inscription du salon, connexion, mes salons. S'appuie sur home.css. */
-
 .page-account { background: var(--bg); }
 .account-main { max-width: 760px; padding-top: 40px; padding-bottom: 64px; min-height: calc(100dvh - 72px - 70px); }
 .topbar-logout { margin: 0; }
@@ -51,13 +49,11 @@
 
 .form-errors { background: #fef2f2; color: #991b1b; border-radius: 10px; padding: 12px 14px; margin-bottom: 20px; font-size: .92rem; }
 
-/* Carte */
 .map-block { margin-top: 16px; }
 .map-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .salon-map { height: 300px; border-radius: 12px; border: 1px solid var(--line); z-index: 0; }
 .map-block.has-error .salon-map { border-color: #dc2626; }
 
-/* Horaires */
 .hours-table { display: flex; flex-direction: column; gap: 8px; }
 .hours-row { display: grid; grid-template-columns: 130px 120px 14px 120px; justify-content: start; align-items: center; gap: 10px; }
 .hours-row input[type="time"] { padding: 7px 10px; }
@@ -66,16 +62,13 @@
 
 .form-actions { display: flex; justify-content: flex-end; margin-top: 24px; }
 
-/* Messages */
 .flash { list-style: none; padding: 0; margin: 0 0 20px; }
 .flash li { color: var(--ink); border-left: 3px solid var(--ink); padding: 4px 0 4px 12px; font-weight: 500; }
 
-/* Connexion */
 .auth-box { max-width: 420px; margin: 24px auto 0; }
 .auth-box .form-card { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
 .auth-alt { text-align: center; margin-top: 16px; }
 
-/* Mes salons */
 .salon-row {
   display: flex; gap: 16px; align-items: flex-start; background: var(--surface);
   border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px;
@@ -97,7 +90,6 @@
   .topbar-nav .topbar-logout .btn { padding: 8px 12px; font-size: .85rem; }
 }
 
-/* Formulaire en étapes (activé par salon_form.js) */
 .is-wizard .step { display: none; border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
 .is-wizard .step.is-current { display: block; animation: step-in .2s ease-out; }
 @keyframes step-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
@@ -105,7 +97,7 @@
 
 .stepper { list-style: none; padding: 0; margin: 0 0 28px; display: flex; gap: 6px; counter-reset: step; }
 .stepper li { flex: 1; position: relative; }
-/* trait de liaison entre les pastilles */
+
 .stepper li + li::before {
   content: ""; position: absolute; top: 15px; right: calc(50% + 20px); left: calc(-50% + 20px);
   height: 2px; background: var(--line);
@@ -127,7 +119,7 @@
 .stepper button:focus-visible .stepper-num { outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
 
 .is-wizard .form-actions { justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 20px; }
-/* .btn impose display:inline-flex, qui l'emporterait sur l'attribut hidden */
+
 .form-actions [hidden] { display: none !important; }
 .is-wizard .form-actions .step-count { flex: 1; text-align: center; }
 .is-wizard .form-actions [data-prev][hidden] + .step-count { text-align: left; }
@@ -138,9 +130,6 @@
   .stepper .is-current .stepper-label { display: block; }
 }
 
-/* ---------------------------------------------------------------------------
-   Réservation client
-   --------------------------------------------------------------------------- */
 .back-link { display: inline-block; margin-bottom: 10px; font-size: .92rem; }
 .bk { display: flex; flex-direction: column; gap: 12px; }
 .bk-step { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
@@ -166,7 +155,6 @@
 .bk-option .muted { grid-area: meta; font-size: .86rem; }
 .bk-price { grid-area: price; font-weight: 700; white-space: nowrap; }
 
-/* Bande de jours : défile horizontalement sur mobile */
 .bk-days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
 .bk-day {
   flex: 0 0 64px; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px;
@@ -195,7 +183,6 @@ a.bk-day:hover { border-color: var(--accent); }
 .bk-submit { margin-top: 18px; padding: 13px 16px; font-size: 1rem; }
 .bk-lookup { text-align: center; margin-top: 24px; }
 
-/* Confirmation */
 .bk-done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; }
 .bk-done h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.03em; font-weight: 800; }
 .bk-qr { width: 168px; margin-top: 6px; }
@@ -208,10 +195,10 @@ a.bk-day:hover { border-color: var(--accent); }
 .bk-code { font-size: 2.2rem; letter-spacing: .18em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent); }
 .bk-detail .bk-recap { margin-bottom: 16px; }
 .bk-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.bk-move { margin-top: 16px; }
 .bk-cancel { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .bk-cancel .btn { color: #b91c1c; }
 
-/* Mes salons : rendez-vous */
 .bookings-block { margin: -4px 0 20px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .bookings-block h3 { font-size: .95rem; margin-bottom: 10px; }
 .booking-line { display: grid; grid-template-columns: 130px 1fr auto; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); font-size: .92rem; }
@@ -228,14 +215,10 @@ a.bk-day:hover { border-color: var(--accent); }
   .booking-what { grid-column: 1 / -1; grid-row: 2; }
 }
 
-/* Messages d'avertissement et d'erreur */
 .flash li + li { margin-top: 8px; }
 .flash .flash-warning { color: #92400e; border-color: #d97706; }
 .flash .flash-error { color: #991b1b; border-color: #dc2626; }
 
-/* ---------------------------------------------------------------------------
-   Espace gérant
-   --------------------------------------------------------------------------- */
 .mg-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
 .mg-head h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.03em; font-weight: 800; margin-bottom: 6px; }
 .mg-head .muted { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -253,7 +236,6 @@ a.bk-day:hover { border-color: var(--accent); }
 
 .mg-section-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
 
-/* Listes (prestations, équipe) */
 .mg-list { padding: 6px 0; }
 .mg-item {
   display: flex; justify-content: space-between; align-items: center; gap: 16px;
@@ -272,7 +254,6 @@ a.bk-day:hover { border-color: var(--accent); }
   display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 800;
 }
 
-/* Formulaires */
 .mg-form h2 { font-size: 1.15rem; margin-bottom: 14px; }
 .mg-form [hidden] { display: none !important; }
 .mg-form-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
@@ -289,7 +270,6 @@ a.bk-day:hover { border-color: var(--accent); }
 .mg-override { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: .92rem; }
 .mg-override:first-of-type { border-top: 0; }
 
-/* Rendez-vous du jour */
 .mg-daynav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .mg-datepick input { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
 .mg-strip { margin-bottom: 16px; }
@@ -322,13 +302,12 @@ a.bk-day:hover { border-color: var(--accent); }
 .salon-row-todo { color: #92400e; font-size: .9rem; font-weight: 500; }
 .salon-row-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
 
-/* Listes déroulantes, comme les champs texte */
 .field select {
   font: inherit; color: var(--ink); background: var(--surface); width: 100%;
   border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
 }
 .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .form-section > .help { display: block; margin-top: 4px; }
-/* Grille des horaires dans une colonne étroite */
+
 .mg-cols .hours-row { grid-template-columns: minmax(96px, 1fr) minmax(0, 112px) 14px minmax(0, 112px); }
 .mg-notice { background: #fffbeb; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: .9rem; color: #92400e; }

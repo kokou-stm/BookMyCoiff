@@ -1,8 +1,6 @@
-// Espace gérant : petits ajustements de formulaires (fonctionne aussi sans JavaScript).
 (function () {
   "use strict";
 
-  // Grille des horaires : grise les heures des jours fermés
   document.querySelectorAll(".hours-row").forEach(function (row) {
     const box = row.querySelector('input[type="checkbox"]');
     const times = row.querySelectorAll('input[type="time"]');
@@ -14,7 +12,6 @@
     sync();
   });
 
-  // Coiffeur : la grille n'apparaît que pour des horaires personnalisés
   const custom = document.querySelector('[data-custom-hours] input[name="custom_hours"]');
   const grid = document.querySelector("[data-hours-grid]");
   if (custom && grid) {
@@ -23,7 +20,6 @@
     sync();
   }
 
-  // Absence : heures masquées si « toute la journée » ; une ouverture exceptionnelle a toujours des heures
   const absence = document.querySelector("[data-absence-form]");
   if (absence) {
     const kind = absence.querySelector('[name="kind"]');

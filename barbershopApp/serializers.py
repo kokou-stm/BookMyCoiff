@@ -12,9 +12,7 @@ from .models import (
     WorkingHours,
 )
 
-
 class ModelCleanMixin:
-    """Exécute Model.clean() pour que l'API applique les mêmes règles que l'admin."""
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -32,27 +30,17 @@ class ModelCleanMixin:
             )
         return attrs
 
-
 class OwnedSalonField(serializers.PrimaryKeyRelatedField):
-    """Ne propose / n'accepte que les salons gérés par l'utilisateur connecté."""
 
     def get_queryset(self):
         return Salon.objects.filter(owner=self.context["request"].user)
 
-
 class ManagedProfessionalField(serializers.PrimaryKeyRelatedField):
-    """Pros du salon de l'utilisateur, ou son propre profil de pro."""
 
     def get_queryset(self):
         from .views import managed_professionals
 
         return managed_professionals(self.context["request"].user)
-
-
-# ---------------------------------------------------------------------------
-# Lecture publique (clients)
-# ---------------------------------------------------------------------------
-
 
 class OpeningHoursSerializer(ModelCleanMixin, serializers.ModelSerializer):
     salon = OwnedSalonField()
@@ -61,7 +49,6 @@ class OpeningHoursSerializer(ModelCleanMixin, serializers.ModelSerializer):
     class Meta:
         model = OpeningHours
         fields = ["id", "salon", "weekday", "weekday_display", "start_time", "end_time"]
-
 
 class ServiceSerializer(ModelCleanMixin, serializers.ModelSerializer):
     salon = OwnedSalonField()
@@ -75,14 +62,12 @@ class ServiceSerializer(ModelCleanMixin, serializers.ModelSerializer):
             "duration_minutes", "buffer_minutes", "blocked_minutes", "available_at_home", "is_active",
         ]
 
-
 class EquipmentSerializer(serializers.ModelSerializer):
     salon = OwnedSalonField()
 
     class Meta:
         model = Equipment
         fields = ["id", "salon", "name", "description"]
-
 
 class SalonPhotoSerializer(serializers.ModelSerializer):
     salon = OwnedSalonField()
@@ -100,7 +85,6 @@ class SalonPhotoSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({key: "Doit appartenir au même salon."})
         return attrs
 
-
 class ProfessionalSerializer(serializers.ModelSerializer):
     salon = OwnedSalonField()
 
@@ -110,13 +94,11 @@ class ProfessionalSerializer(serializers.ModelSerializer):
             "id", "salon", "user", "display_name", "photo", "bio", "qualifications",
             "years_of_experience", "services", "is_active", "is_accepting_bookings",
         ]
-        # Le lien avec un compte utilisateur se fait dans l'admin, par l'équipe
         read_only_fields = ["user"]
 
     def get_fields(self):
         fields = super().get_fields()
         request = self.context.get("request")
-        # Un pro qui édite son propre profil (sans être gérant) ne peut pas changer de salon
         if isinstance(self.instance, Professional) and request:
             if self.instance.salon.owner_id != request.user.id:
                 for name in ("salon", "is_active"):
@@ -133,7 +115,6 @@ class ProfessionalSerializer(serializers.ModelSerializer):
                 )
         return attrs
 
-
 class PublicProfessionalSerializer(serializers.ModelSerializer):
     class Meta:
         model = Professional
@@ -142,9 +123,7 @@ class PublicProfessionalSerializer(serializers.ModelSerializer):
             "years_of_experience", "services", "is_accepting_bookings",
         ]
 
-
 class SalonSerializer(serializers.ModelSerializer):
-    """Fiche salon éditable par le gérant (note de base et publication gérées par la plateforme)."""
 
     class Meta:
         model = Salon
@@ -155,9 +134,7 @@ class SalonSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["base_rating", "is_published"]
 
-
 class SalonListSerializer(serializers.ModelSerializer):
-    """Carte salon dans la liste (page d'accueil)."""
 
     cover_photo = serializers.SerializerMethodField()
     distance_km = serializers.SerializerMethodField()
@@ -181,9 +158,7 @@ class SalonListSerializer(serializers.ModelSerializer):
         distance = getattr(salon, "distance_km", None)
         return round(distance, 2) if distance is not None else None
 
-
 class SalonDetailSerializer(SalonListSerializer):
-    """Fiche complète affichée quand le client ouvre un salon."""
 
     photos = serializers.SerializerMethodField()
     services = serializers.SerializerMethodField()
@@ -218,12 +193,6 @@ class SalonDetailSerializer(SalonListSerializer):
     def get_opening_hours(self, salon):
         return self._many(OpeningHoursSerializer, salon.opening_hours.all())
 
-
-# ---------------------------------------------------------------------------
-# Disponibilités (côté pro)
-# ---------------------------------------------------------------------------
-
-
 class WorkingHoursSerializer(ModelCleanMixin, serializers.ModelSerializer):
     professional = ManagedProfessionalField()
     weekday_display = serializers.CharField(source="get_weekday_display", read_only=True)
@@ -231,7 +200,6 @@ class WorkingHoursSerializer(ModelCleanMixin, serializers.ModelSerializer):
     class Meta:
         model = WorkingHours
         fields = ["id", "professional", "weekday", "weekday_display", "start_time", "end_time"]
-
 
 class AvailabilityOverrideSerializer(ModelCleanMixin, serializers.ModelSerializer):
     professional = ManagedProfessionalField()

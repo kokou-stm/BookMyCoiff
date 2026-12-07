@@ -1,10 +1,3 @@
-"""
-Données de démonstration pour voir la page d'accueil remplie.
-
-    venv/bin/python manage.py seed_demo           # crée (ou met à jour) 3 salons fictifs
-    venv/bin/python manage.py seed_demo --delete  # supprime ces données
-"""
-
 from datetime import time
 
 from django.contrib.auth import get_user_model
@@ -70,7 +63,6 @@ SALONS = [
     },
 ]
 
-
 class Command(BaseCommand):
     help = "Crée des salons de démonstration (fictifs) pour visualiser la page d'accueil."
 
@@ -101,7 +93,7 @@ class Command(BaseCommand):
                 "is_published": True, "is_accepting_bookings": True,
             })
             salon.opening_hours.all().delete()
-            for weekday in range(6):  # lundi → samedi, pause midi
+            for weekday in range(6):
                 OpeningHours.objects.create(salon=salon, weekday=weekday, start_time=time(8), end_time=time(13))
                 OpeningHours.objects.create(salon=salon, weekday=weekday, start_time=time(14), end_time=time(20))
 

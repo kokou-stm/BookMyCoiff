@@ -1,5 +1,3 @@
-"""Espace gérant : un salon, cinq onglets (rendez-vous, prestations, équipe, horaires, fiche)."""
-
 from datetime import date, timedelta
 
 from django.conf import settings
@@ -17,17 +15,13 @@ from .booking import local_now, starts_at
 from .manage_forms import AbsenceForm, ProfessionalForm, SalonHoursForm, SalonInfoForm, ServiceForm
 from .models import AvailabilityOverride, Booking, OpeningHours, Salon
 
-DAY_STRIP = 7  # jours affichés dans la barre des rendez-vous
-
+DAY_STRIP = 7
 
 def owned_salon(request, slug):
-    """Le salon du gérant connecté (ou n'importe lequel pour un administrateur)."""
     salons = Salon.objects.all() if request.user.is_superuser else request.user.owned_salons.all()
     return get_object_or_404(salons, slug=slug)
 
-
 def readiness(salon):
-    """Ce qui manque pour que les clients puissent réserver en ligne."""
     missing = []
     if not salon.services.filter(is_active=True).exists():
         missing.append(("services", "Ajoutez au moins une prestation (prix et durée)."))
@@ -39,15 +33,11 @@ def readiness(salon):
         missing.append(("info", "Les réservations en ligne sont suspendues (onglet Fiche du salon)."))
     return missing
 
-
 def render_tab(request, salon, tab, template, context=None):
     return render(request, f"barbershopApp/manage/{template}", {
         "salon": salon, "tab": tab, "missing": readiness(salon),
         "currency": getattr(settings, "BOOKMYCOIFF_CURRENCY", ""), **(context or {}),
     })
-
-
-# --- Rendez-vous ---------------------------------------------------------------
 
 @login_required
 def bookings(request, slug):
@@ -76,15 +66,12 @@ def bookings(request, slug):
         "day_total": sum(b.price for b in active), "day_count": len(active),
     })
 
-
 BOOKING_ACTIONS = {
-    # action: (statuts de départ autorisés, nouveau statut, faut-il que le rendez-vous ait commencé ?)
     "cancel": ({Booking.Status.CONFIRMED}, Booking.Status.CANCELLED_BY_SALON, False),
     "completed": ({Booking.Status.CONFIRMED, Booking.Status.NO_SHOW}, Booking.Status.COMPLETED, True),
     "no_show": ({Booking.Status.CONFIRMED, Booking.Status.COMPLETED}, Booking.Status.NO_SHOW, True),
     "reset": ({Booking.Status.COMPLETED, Booking.Status.NO_SHOW}, Booking.Status.CONFIRMED, True),
 }
-
 
 @login_required
 @require_POST
@@ -109,15 +96,11 @@ def booking_action(request, slug, code, action):
         }[action])
     return redirect(f"{reverse('manage_bookings', args=[salon.slug])}?date={booking.date.isoformat()}")
 
-
-# --- Prestations ----------------------------------------------------------------
-
 @login_required
 def services(request, slug):
     salon = owned_salon(request, slug)
     items = salon.services.annotate(n_pros=Count("professionals")).order_by("-is_active", "category", "name")
     return render_tab(request, salon, "services", "services.html", {"services": items})
-
 
 @login_required
 def service_edit(request, slug, pk=None):
@@ -132,19 +115,14 @@ def service_edit(request, slug, pk=None):
         return redirect("manage_services", slug=salon.slug)
     return render_tab(request, salon, "services", "service_form.html", {"form": form, "service": service})
 
-
 @login_required
 @require_POST
 def service_delete(request, slug, pk):
     salon = owned_salon(request, slug)
     service = get_object_or_404(salon.services, pk=pk)
-    # Les rendez-vous gardent une copie du nom, du prix et de la durée : la suppression ne les efface pas
     service.delete()
     messages.success(request, f"Prestation « {service.name} » supprimée.")
     return redirect("manage_services", slug=salon.slug)
-
-
-# --- Équipe -----------------------------------------------------------------------
 
 @login_required
 def team(request, slug):
@@ -154,7 +132,6 @@ def team(request, slug):
                                                           bookings__status=Booking.Status.CONFIRMED)))
             .order_by("-is_active", "display_name"))
     return render_tab(request, salon, "team", "team.html", {"pros": pros, "n_services": salon.services.count()})
-
 
 @login_required
 def pro_edit(request, slug, pk=None):
@@ -167,7 +144,6 @@ def pro_edit(request, slug, pk=None):
         messages.success(request, f"{saved.display_name} : profil enregistré.")
         return redirect("manage_team", slug=salon.slug)
     return render_tab(request, salon, "team", "pro_form.html", {"form": form, "pro": pro})
-
 
 @login_required
 @require_POST
@@ -184,9 +160,6 @@ def pro_delete(request, slug, pk):
         messages.success(request, f"{pro.display_name} supprimé de l'équipe.")
     return redirect("manage_team", slug=salon.slug)
 
-
-# --- Horaires et absences ------------------------------------------------------------
-
 def _hours_context(salon, hours_form=None, absence_form=None):
     upcoming = (AvailabilityOverride.objects.filter(professional__salon=salon, date__gte=local_now().date())
                 .select_related("professional").order_by("date", "start_time", "professional__display_name"))
@@ -195,7 +168,6 @@ def _hours_context(salon, hours_form=None, absence_form=None):
         "absence_form": absence_form or AbsenceForm(salon=salon),
         "overrides": upcoming,
     }
-
 
 @login_required
 def hours(request, slug):
@@ -211,7 +183,6 @@ def hours(request, slug):
         return redirect("manage_hours", slug=salon.slug)
     return render_tab(request, salon, "hours", "hours.html", _hours_context(salon, hours_form=form))
 
-
 @login_required
 @require_POST
 def absence_add(request, slug):
@@ -223,7 +194,6 @@ def absence_add(request, slug):
     data = form.cleaned_data
     messages.success(request, "Enregistré. Les créneaux en ligne sont mis à jour.")
     if data["kind"] == AvailabilityOverride.Kind.CLOSED:
-        # Rendez-vous déjà pris pendant l'absence : le gérant doit prévenir les clients
         clash = salon.bookings.filter(status=Booking.Status.CONFIRMED, date__range=(data["date_from"], data["date_to"]),
                                       professional__in=form.targets())
         if data["start_time"]:
@@ -233,7 +203,6 @@ def absence_add(request, slug):
                                       "Ils ne sont pas annulés automatiquement : prévenez les clients depuis l'onglet Rendez-vous.")
     return redirect("manage_hours", slug=salon.slug)
 
-
 @login_required
 @require_POST
 def absence_delete(request, slug, pk):
@@ -241,9 +210,6 @@ def absence_delete(request, slug, pk):
     get_object_or_404(AvailabilityOverride, pk=pk, professional__salon=salon).delete()
     messages.success(request, "Supprimé.")
     return redirect("manage_hours", slug=salon.slug)
-
-
-# --- Fiche du salon -----------------------------------------------------------------
 
 @login_required
 def info(request, slug):

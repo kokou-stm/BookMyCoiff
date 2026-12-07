@@ -1,4 +1,3 @@
-// Inscription d'un salon : carte pour placer le salon + horaires.
 (function () {
   "use strict";
 
@@ -11,7 +10,6 @@
 
   function setStatus(text) { status.textContent = text; }
 
-  // --- Carte (Leaflet + OpenStreetMap) ---
   let map = null, marker = null;
 
   function place(lat, lng, zoom) {
@@ -46,7 +44,6 @@
     setStatus("Carte indisponible : utilisez votre position depuis le salon.");
   }
 
-  // --- Position actuelle ---
   locateBtn.addEventListener("click", function () {
     if (!navigator.geolocation) {
       setStatus("Votre navigateur ne permet pas la géolocalisation.");
@@ -60,7 +57,6 @@
     );
   });
 
-  // --- Horaires : grise les heures des jours fermés ---
   document.querySelectorAll(".hours-row").forEach(function (row) {
     const box = row.querySelector('input[type="checkbox"]');
     const times = row.querySelectorAll('input[type="time"]');
@@ -72,13 +68,9 @@
     sync();
   });
 
-  // --- Étapes : une section à la fois, Précédent / Suivant ---
-  // Sans JavaScript, toutes les sections restent visibles et le formulaire marche quand même.
   const form = mapEl.closest("form");
   const submitBtn = form.querySelector("[data-submit]");
 
-  // Un seul envoi : l'envoi (photo comprise) peut prendre quelques secondes sur mobile, et un
-  // 2e appui ferait abandonner la 1re réponse par le navigateur (« compte existe déjà »).
   const submitLabel = submitBtn.textContent;
   form.addEventListener("submit", function (e) {
     if (form.dataset.sending) { e.preventDefault(); return; }
@@ -86,7 +78,6 @@
     submitBtn.disabled = true;
     submitBtn.textContent = submitBtn.dataset.sendingLabel || "Enregistrement…";
   });
-  // Retour arrière vers une page gardée en cache : le bouton doit redevenir utilisable
   window.addEventListener("pageshow", function () {
     delete form.dataset.sending;
     submitBtn.disabled = false;
@@ -94,7 +85,7 @@
   });
 
   const steps = Array.from(form.querySelectorAll(".step"));
-  if (!steps.length) return;  // fiche du salon (espace gérant) : pas d'étapes
+  if (!steps.length) return;
   const stepper = form.querySelector(".stepper");
   const prevBtn = form.querySelector("[data-prev]");
   const nextBtn = form.querySelector("[data-next]");
@@ -135,7 +126,6 @@
     nextBtn.hidden = last;
     submitBtn.hidden = !last;
     counter.textContent = "Étape " + (index + 1) + " sur " + steps.length;
-    // La carte est créée dans une section masquée : il faut lui redonner sa taille
     if (map && steps[index].contains(mapEl)) {
       map.invalidateSize();
       if (marker) map.panTo(marker.getLatLng());
@@ -163,7 +153,6 @@
     return true;
   }
 
-  // On peut revenir en arrière librement ; pour avancer, chaque étape franchie doit être valide.
   function goTo(index) {
     if (index < 0 || index >= steps.length || index === current) return;
     for (let i = current; i < index; i++) {
@@ -178,23 +167,20 @@
   prevBtn.addEventListener("click", function () { goTo(current - 1); });
   nextBtn.addEventListener("click", function () { goTo(current + 1); });
 
-  // Entrée dans un champ = Suivant (et non envoi du formulaire avant la dernière étape)
   form.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && e.target.tagName === "INPUT" && current < steps.length - 1) {
       e.preventDefault();
       goTo(current + 1);
     }
   });
-  // Flèches gauche / droite quand on n'est pas en train d'écrire dans un champ
   document.addEventListener("keydown", function (e) {
     const tag = document.activeElement && document.activeElement.tagName;
     if (["INPUT", "TEXTAREA", "SELECT"].includes(tag) || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (mapEl.contains(document.activeElement)) return;  // les flèches déplacent la carte
+    if (mapEl.contains(document.activeElement)) return;
     if (e.key === "ArrowRight") goTo(current + 1);
     if (e.key === "ArrowLeft") goTo(current - 1);
   });
 
-  // Après un envoi refusé par le serveur : ouvrir la première étape qui contient une erreur
   const firstError = steps.findIndex(function (step) { return step.querySelector(".error, .has-error, .form-errors"); });
   show(firstError === -1 ? 0 : firstError);
 })();

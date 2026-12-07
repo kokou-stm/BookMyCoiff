@@ -1,5 +1,3 @@
-"""Formulaires des pages web (inscription d'un salon par son gérant)."""
-
 from datetime import time
 
 from django import forms
@@ -11,9 +9,7 @@ from .models import OpeningHours, Professional, Salon, Weekday
 
 User = get_user_model()
 
-
 class LoginForm(AuthenticationForm):
-    """Connexion par e-mail : l'e-mail sert d'identifiant (username) à l'inscription."""
 
     username = forms.CharField(label="E-mail ou identifiant", max_length=254,
                                widget=forms.TextInput(attrs={"autofocus": True, "autocomplete": "username", "autocapitalize": "none"}))
@@ -26,9 +22,7 @@ class LoginForm(AuthenticationForm):
     def clean_username(self):
         return self.cleaned_data["username"].strip()
 
-
 class OwnerSignupForm(forms.Form):
-    """Compte du gérant, demandé seulement s'il n'est pas déjà connecté."""
 
     first_name = forms.CharField(label="Prénom", max_length=150, widget=forms.TextInput(attrs={"autocomplete": "given-name"}))
     last_name = forms.CharField(label="Nom", max_length=150, widget=forms.TextInput(attrs={"autocomplete": "family-name"}))
@@ -63,19 +57,11 @@ class OwnerSignupForm(forms.Form):
             first_name=data["first_name"], last_name=data["last_name"],
         )
 
-
-# Horaires proposés par défaut : lundi → samedi, 8h-20h
 DEFAULT_START, DEFAULT_END = time(8), time(20)
 
-
 class WeeklyHoursMixin:
-    """Grille de la semaine : une case « ouvert » et une plage horaire par jour.
 
-    `add_hours_fields(initial)` crée les champs ; `initial` = {jour: (début, fin)} ou None
-    pour les horaires par défaut. Après validation, `self.weekly_hours` = [(jour, début, fin)].
-    """
-
-    hours_required = True  # au moins un jour ouvert
+    hours_required = True
 
     def add_hours_fields(self, initial=None):
         for day in Weekday:
@@ -91,7 +77,6 @@ class WeeklyHoursMixin:
                 required=False, initial=end, widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"))
 
     def hours_rows(self):
-        """Lignes du tableau des horaires pour le template."""
         return [
             {"label": day.label, "open": self[f"day{day.value}_open"],
              "start": self[f"day{day.value}_start"], "end": self[f"day{day.value}_end"]}
@@ -113,18 +98,14 @@ class WeeklyHoursMixin:
         if self.hours_required and not self.weekly_hours and not self.errors:
             raise forms.ValidationError("Indiquez au moins un jour d'ouverture.")
 
-
 def hours_by_day(rows):
-    """{jour: (première ouverture, dernière fermeture)} à partir d'horaires enregistrés."""
     result = {}
     for h in rows:
         start, end = result.get(h.weekday, (h.start_time, h.end_time))
         result[h.weekday] = (min(start, h.start_time), max(end, h.end_time))
     return result
 
-
 class SalonForm(WeeklyHoursMixin, forms.ModelForm):
-    """Fiche du salon + horaires de la semaine (une plage par jour, modifiable ensuite)."""
 
     owner_is_pro = forms.BooleanField(
         label="Je coiffe aussi dans ce salon", required=False, initial=True,
@@ -174,7 +155,6 @@ class SalonForm(WeeklyHoursMixin, forms.ModelForm):
         salon = super().save(commit=False)
         salon.owner = owner
         salon.slug = unique_salon_slug(salon.name)
-        # Publié tout de suite (pas de validation manuelle pour l'instant)
         salon.is_published = True
         salon.save()
         OpeningHours.objects.bulk_create(
@@ -185,7 +165,6 @@ class SalonForm(WeeklyHoursMixin, forms.ModelForm):
             Professional.objects.create(salon=salon, user=owner, display_name=owner.first_name or salon.name)
         return salon
 
-
 def unique_salon_slug(name):
     base = slugify(name)[:40] or "salon"
     slug, n = base, 2
@@ -193,19 +172,12 @@ def unique_salon_slug(name):
         slug, n = f"{base}-{n}", n + 1
     return slug
 
-
-# ---------------------------------------------------------------------------
-# Réservation par un client (sans compte)
-# ---------------------------------------------------------------------------
-
-
 def _clean_phone(value):
     import re
 
     if len(re.sub(r"\D", "", value)) < 8:
         raise forms.ValidationError("Numéro de téléphone incomplet.")
     return value.strip()
-
 
 class BookingContactForm(forms.Form):
     client_name = forms.CharField(label="Votre nom", max_length=120,
@@ -222,7 +194,6 @@ class BookingContactForm(forms.Form):
 
     def clean_client_phone(self):
         return _clean_phone(self.cleaned_data["client_phone"])
-
 
 class BookingLookupForm(forms.Form):
     code = forms.CharField(label="Code de réservation", max_length=12,

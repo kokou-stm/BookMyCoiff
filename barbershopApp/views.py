@@ -1,17 +1,3 @@
-"""
-API BookMyCoiff.
-
-Public (clients, sans connexion)
-    GET  /api/salons/                          liste des salons publiés (filtres + tri par distance)
-    GET  /api/salons/<slug>/                   fiche complète d'un salon
-    GET  /api/professionals/<id>/availability/ plages disponibles d'un pro (?date=, ?days=)
-
-Espace prestataire (connecté) : /api/manage/...
-    salons, services, equipment, photos, opening-hours   → gérant du salon
-    professionals                                        → gérant, ou le pro pour son propre profil
-    working-hours, overrides                             → gérant, ou le pro lui-même
-"""
-
 from datetime import date, time, timedelta
 from urllib.parse import urlencode
 
@@ -43,6 +29,8 @@ from .booking import (
     days_with_slots,
     find_booking,
     local_now,
+    move_booking,
+    move_target,
     normalize_code,
 )
 from .forms import BookingContactForm, BookingLookupForm, OwnerSignupForm, SalonForm
@@ -74,26 +62,12 @@ from .serializers import (
 
 MAX_AVAILABILITY_DAYS = 14
 
-
 def managed_professionals(user):
-    """Pros qu'un utilisateur peut gérer : ceux de ses salons + son propre profil."""
     if not user.is_authenticated:
         return Professional.objects.none()
     return Professional.objects.filter(Q(salon__owner=user) | Q(user=user)).distinct()
 
-
-# ---------------------------------------------------------------------------
-# Public
-# ---------------------------------------------------------------------------
-
-
 class SalonViewSet(viewsets.ReadOnlyModelViewSet):
-    """
-    Salons publiés.
-
-    Filtres : ?city=  ?search=  ?home_service=true  ?service_category=braids
-    Proximité : ?lat=&lng=  (trie par distance, ajoute distance_km)  &radius_km=
-    """
 
     permission_classes = [permissions.AllowAny]
     lookup_field = "slug"
@@ -116,14 +90,12 @@ class SalonViewSet(viewsets.ReadOnlyModelViewSet):
         serializer = self.get_serializer(page if page is not None else salons, many=True)
         return self.get_paginated_response(serializer.data) if page is not None else Response(serializer.data)
 
-
 class ProfessionalAvailabilityViewSet(viewsets.GenericViewSet):
     permission_classes = [permissions.AllowAny]
     queryset = Professional.objects.filter(salon__is_published=True).select_related("salon")
 
     @action(detail=True, methods=["get"])
     def availability(self, request, pk=None):
-        """?date=YYYY-MM-DD (défaut : aujourd'hui)  ?days=N (1 à 14, défaut 1)"""
         professional = self.get_object()
         try:
             start = date.fromisoformat(request.query_params.get("date", date.today().isoformat()))
@@ -145,14 +117,7 @@ class ProfessionalAvailabilityViewSet(viewsets.GenericViewSet):
             })
         return Response({"professional": professional.id, "days": result})
 
-
-# ---------------------------------------------------------------------------
-# Espace prestataire
-# ---------------------------------------------------------------------------
-
-
 class ManageSalonViewSet(viewsets.ModelViewSet):
-    """Salons dont l'utilisateur est gérant."""
 
     serializer_class = SalonSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -163,9 +128,7 @@ class ManageSalonViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
 
-
 class OwnedBySalonViewSet(viewsets.ModelViewSet):
-    """Objets rattachés à un salon : seul le gérant y accède. Filtre optionnel ?salon=<id>."""
 
     permission_classes = [permissions.IsAuthenticated]
     model = None
@@ -176,36 +139,29 @@ class OwnedBySalonViewSet(viewsets.ModelViewSet):
             qs = qs.filter(salon_id=salon)
         return qs
 
-
 class ManageServiceViewSet(OwnedBySalonViewSet):
     model = Service
     serializer_class = ServiceSerializer
-
 
 class ManageEquipmentViewSet(OwnedBySalonViewSet):
     model = Equipment
     serializer_class = EquipmentSerializer
 
-
 class ManageSalonPhotoViewSet(OwnedBySalonViewSet):
     model = SalonPhoto
     serializer_class = SalonPhotoSerializer
-
 
 class ManageOpeningHoursViewSet(OwnedBySalonViewSet):
     model = OpeningHours
     serializer_class = OpeningHoursSerializer
 
-
 class IsSalonOwnerForDestructive(permissions.BasePermission):
-    """Un pro peut modifier son profil, mais seul le gérant crée ou supprime un pro."""
 
     def has_permission(self, request, view):
         return view.action not in ("create", "destroy") or Salon.objects.filter(owner=request.user).exists()
 
     def has_object_permission(self, request, view, obj):
         return view.action != "destroy" or obj.salon.owner_id == request.user.id
-
 
 class ManageProfessionalViewSet(viewsets.ModelViewSet):
     serializer_class = ProfessionalSerializer
@@ -219,15 +175,12 @@ class ManageProfessionalViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def toggle_bookings(self, request, pk=None):
-        """Flag ouvert / fermé actionnable par le barbier."""
         professional = self.get_object()
         professional.is_accepting_bookings = not professional.is_accepting_bookings
         professional.save(update_fields=["is_accepting_bookings", "updated_at"])
         return Response({"is_accepting_bookings": professional.is_accepting_bookings})
 
-
 class OwnedByProfessionalViewSet(viewsets.ModelViewSet):
-    """Objets rattachés à un pro. Filtre optionnel ?professional=<id>."""
 
     permission_classes = [permissions.IsAuthenticated]
     model = None
@@ -238,14 +191,11 @@ class OwnedByProfessionalViewSet(viewsets.ModelViewSet):
             qs = qs.filter(professional_id=professional)
         return qs
 
-
 class ManageWorkingHoursViewSet(OwnedByProfessionalViewSet):
     model = WorkingHours
     serializer_class = WorkingHoursSerializer
 
-
 class ManageAvailabilityOverrideViewSet(OwnedByProfessionalViewSet):
-    """Réglages du jour. Filtre supplémentaire ?date=YYYY-MM-DD."""
 
     model = AvailabilityOverride
     serializer_class = AvailabilityOverrideSerializer
@@ -256,20 +206,12 @@ class ManageAvailabilityOverrideViewSet(OwnedByProfessionalViewSet):
             qs = qs.filter(date=day)
         return qs
 
-
-# ---------------------------------------------------------------------------
-# Pages HTML
-# ---------------------------------------------------------------------------
-
 HOME_PAGE_SIZE = 12
 
-
 def home(request):
-    """Page d'accueil : recherche, filtres rapides, cartes salon, fiche en fenêtre."""
     try:
         salons = search_salons(request.GET)
     except SearchError:
-        # paramètre invalide (coordonnées, note) : on l'ignore plutôt que d'afficher une erreur
         params = request.GET.copy()
         for key in ("lat", "lng", "radius_km", "min_rating"):
             params.pop(key, None)
@@ -304,9 +246,7 @@ def home(request):
         "currency": getattr(settings, "BOOKMYCOIFF_CURRENCY", ""),
     })
 
-
 def _service_tiles(query):
-    """Tuiles « Trouver par service » : chaque tuile active / désactive son filtre de catégorie."""
     current = query.get("service_category", "")
     tiles = []
     for value, label in Service.Category.choices:
@@ -318,20 +258,12 @@ def _service_tiles(query):
 
     return tiles
 
-
-# ---------------------------------------------------------------------------
-# Pages prestataire : inscription d'un salon (sans passer par l'admin)
-# ---------------------------------------------------------------------------
-
-
 class PasswordChangeView(SuccessMessageMixin, auth_views.PasswordChangeView):
     template_name = "barbershopApp/password_change.html"
     success_url = reverse_lazy("my_salons")
     success_message = "Votre mot de passe a été modifié."
 
-
 class PasswordResetView(auth_views.PasswordResetView):
-    """Mot de passe oublié : envoie un lien par e-mail (désactivé tant qu'aucun SMTP n'est configuré)."""
 
     template_name = "barbershopApp/password_reset.html"
     email_template_name = "barbershopApp/emails/password_reset.txt"
@@ -347,9 +279,7 @@ class PasswordResetView(auth_views.PasswordResetView):
             return self.get(request, *args, **kwargs)
         return super().post(request, *args, **kwargs)
 
-
 def _login_existing_owner(request):
-    """L'e-mail saisi a déjà un compte et le mot de passe est le bon : on connecte au lieu de refuser."""
     email = request.POST.get("account-email", "").strip().lower()
     password = request.POST.get("account-password1", "")
     if not email or not password:
@@ -360,14 +290,11 @@ def _login_existing_owner(request):
     login(request, user, backend="django.contrib.auth.backends.ModelBackend")
     return True
 
-
 def salon_register(request):
-    """Inscrire mon salon : crée le compte du gérant (s'il n'est pas connecté) puis le salon."""
     needs_account = not request.user.is_authenticated
     if request.method == "POST":
         if needs_account and _login_existing_owner(request):
             needs_account = False
-            # Double envoi (le 1er a déjà tout créé, sa réponse a été abandonnée par le navigateur)
             recent = request.user.owned_salons.filter(
                 name__iexact=request.POST.get("name", "").strip(),
                 created_at__gte=timezone.now() - timedelta(minutes=15),
@@ -392,7 +319,6 @@ def salon_register(request):
         "account_form": account_form, "form": salon_form,
     })
 
-
 @login_required
 def my_salons(request):
     upcoming = Booking.objects.filter(date__gte=local_now().date()).select_related("professional").order_by("date", "start_time")
@@ -407,19 +333,11 @@ def my_salons(request):
         "salons": salons, "currency": getattr(settings, "BOOKMYCOIFF_CURRENCY", ""),
     })
 
-
-# ---------------------------------------------------------------------------
-# Réservation en ligne par les clients (sans compte : un code + le téléphone)
-# ---------------------------------------------------------------------------
-
-# Codes des réservations que ce navigateur a le droit de voir (faites ici, ou retrouvées avec le téléphone)
 SESSION_BOOKINGS = "booking_codes"
-
 
 def _remember_booking(request, code):
     codes = [c for c in request.session.get(SESSION_BOOKINGS, []) if c != code]
     request.session[SESSION_BOOKINGS] = (codes + [code])[-20:]
-
 
 def _parse_day(value, allowed):
     try:
@@ -428,7 +346,6 @@ def _parse_day(value, allowed):
         return None
     return day if day in allowed else None
 
-
 def _group_times(minutes):
     groups = {"Matin": [], "Après-midi": [], "Soir": []}
     for m in minutes:
@@ -436,12 +353,7 @@ def _group_times(minutes):
         groups["Matin" if m < 12 * 60 else "Après-midi" if m < 17 * 60 else "Soir"].append(label)
     return [(name, items) for name, items in groups.items() if items]
 
-
 def booking_page(request, slug):
-    """
-    Réservation en une page, étape par étape via l'URL :
-    ?service=<id> → &pro=<id|any> → &date=AAAA-MM-JJ → &time=HH:MM → coordonnées (POST).
-    """
     salon = get_object_or_404(Salon.objects.filter(is_published=True), slug=slug)
     params = request.POST if request.method == "POST" else request.GET
     services = list(salon.services.filter(is_active=True))
@@ -451,7 +363,7 @@ def booking_page(request, slug):
     pro_param = params.get("pro", "")
     professional = next((p for p in pros if str(p.pk) == pro_param), None)
     if service and len(pros) == 1:
-        professional, pro_param = pros[0], str(pros[0].pk)  # un seul coiffeur : pas de choix à faire
+        professional, pro_param = pros[0], str(pros[0].pk)
     pro_chosen = bool(service and (professional or (pro_param == "any" and pros)))
 
     now = local_now()
@@ -506,13 +418,10 @@ def booking_page(request, slug):
         "error": error,
     })
 
-
 def booking_qr_svg(request, code):
-    """QR code (SVG inline) vers « Retrouver ma réservation », code prérempli (le téléphone reste demandé)."""
     url = request.build_absolute_uri(f"{reverse('booking_lookup')}?{urlencode({'code': code})}")
     svg = segno.make(url, error="m").svg_inline(scale=5, border=2, dark="#16181d", omitsize=True)
     return mark_safe(svg.replace("<svg ", '<svg role="img" aria-label="QR code de la réservation" ', 1))
-
 
 def booking_detail(request, code):
     code = normalize_code(code)
@@ -527,6 +436,68 @@ def booking_detail(request, code):
         "currency": getattr(settings, "BOOKMYCOIFF_CURRENCY", ""),
     })
 
+def booking_move(request, code):
+    code = normalize_code(code)
+    if code not in request.session.get(SESSION_BOOKINGS, []):
+        return redirect(f"{reverse('booking_lookup')}?{urlencode({'code': code})}")
+    booking = get_object_or_404(Booking.objects.select_related("salon", "professional", "service"), code=code)
+    detail_url = reverse("booking_detail", args=[code])
+    if not can_cancel(booking):
+        messages.error(request, "Cette réservation ne peut plus être modifiée.")
+        return redirect(detail_url)
+    try:
+        service, same_pro = move_target(booking)
+    except BookingError as exc:
+        messages.error(request, str(exc))
+        return redirect(detail_url)
+
+    params = request.POST if request.method == "POST" else request.GET
+    any_pro = params.get("pro") == "any" or same_pro is None
+    professional = None if any_pro else same_pro
+    pro_param = "any" if any_pro and same_pro else ""
+
+    now = local_now()
+    days = days_with_slots(booking.salon, service, professional, now, ignore=booking)
+    day = _parse_day(params.get("date"), [d for d, count in days if count])
+    times = available_times(booking.salon, service, day, professional, now, ignore=booking) if day else {}
+    start_label = params.get("time", "")
+    start = next((m for m in times if f"{m // 60:02d}:{m % 60:02d}" == start_label), None)
+
+    error = None
+    if request.method == "POST":
+        if start is None:
+            error = "Ce créneau n'est plus disponible. Choisissez une autre heure."
+        else:
+            try:
+                move_booking(booking, professional=professional, day=day, start=time(start // 60, start % 60), now=now)
+            except BookingError as exc:
+                error = str(exc)
+            else:
+                messages.success(request, "Votre rendez-vous est déplacé. Votre code ne change pas.")
+                return redirect(detail_url)
+
+    def link(**choices):
+        return "?" + urlencode({k: v for k, v in choices.items() if v not in (None, "")})
+
+    return render(request, "barbershopApp/booking_move.html", {
+        "booking": booking,
+        "salon": booking.salon,
+        "same_pro": same_pro,
+        "any_pro": any_pro,
+        "pro_param": pro_param,
+        "any_pro_url": link(pro="any"),
+        "days": [{"day": d, "count": c, "active": d == day,
+                  "url": link(pro=pro_param, date=d.isoformat())} for d, c in days],
+        "day": day,
+        "has_slots": any(count for _, count in days),
+        "time_groups": [
+            (name, [{"label": t, "active": t == start_label and start is not None,
+                     "url": link(pro=pro_param, date=day.isoformat(), time=t)} for t in items])
+            for name, items in _group_times(times)
+        ] if day else [],
+        "start_label": start_label if start is not None else "",
+        "error": error,
+    })
 
 def booking_cancel(request, code):
     code = normalize_code(code)
@@ -541,9 +512,7 @@ def booking_cancel(request, code):
         messages.success(request, "Votre réservation est annulée. Le créneau est libéré pour d'autres clients.")
     return redirect("booking_detail", code=code)
 
-
 def booking_lookup(request):
-    """Retrouver une réservation avec son code + le téléphone utilisé."""
     form = BookingLookupForm(request.POST or None, initial={"code": request.GET.get("code", "")})
     not_found = False
     if request.method == "POST" and form.is_valid():
