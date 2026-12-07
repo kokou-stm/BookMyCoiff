@@ -185,7 +185,11 @@ a.bk-day:hover { border-color: var(--accent); }
 
 .bk-done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; }
 .bk-done h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.03em; font-weight: 800; }
-.bk-qr { width: 168px; margin-top: 6px; }
+.bk-summary { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 16px; }
+.bk-summary .bk-recap { flex: 1; margin-bottom: 0; }
+.bk-qr-side { flex: none; width: 168px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+@media (max-width: 560px) { .bk-summary { flex-direction: column; align-items: center; } .bk-summary .bk-recap { width: 100%; } }
+.bk-qr { width: 168px; }
 .bk-qr svg { display: block; width: 100%; height: auto; }
 .bk-qr-hint { font-size: .82rem; }
 .bk-code-box {

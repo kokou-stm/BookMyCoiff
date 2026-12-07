@@ -15,8 +15,6 @@
     <span class="muted">Code de réservation</span>
     <strong class="bk-code" id="booking-code">{{ booking.code }}</strong>
     <button type="button" class="btn btn-light btn-sm" data-copy="{{ booking.code }}">Copier le code</button>
-    <div class="bk-qr">{{ qr_svg }}</div>
-    <span class="muted bk-qr-hint">Montrez-le au salon, ou faites une capture d'écran.</span>
   </div>
 
   {% if booking.is_active %}
@@ -27,12 +25,18 @@
 </div>
 
 <div class="form-card bk-detail">
+  <div class="bk-summary">
+  <div class="bk-qr-side">
+    <div class="bk-qr">{{ qr_svg }}</div>
+    <span class="muted bk-qr-hint">Montrez-le au salon, ou faites une capture d'écran.</span>
+  </div>
   <div class="bk-recap">
     <div><span class="muted">Quand</span><strong>{{ booking.date|date:"l j F Y" }} à {{ booking.start_time|time:"H:i" }}</strong></div>
     <div><span class="muted">Prestation</span><strong>{{ booking.service_name }} · {{ booking.duration_minutes }} min · {{ booking.price|floatformat:"0g" }} {{ currency }}</strong></div>
     <div><span class="muted">Avec</span><strong>{{ booking.professional.display_name|default:"Le salon" }}</strong></div>
     <div><span class="muted">Au nom de</span><strong>{{ booking.client_name }} · {{ booking.client_phone }}</strong></div>
     <div><span class="muted">Où</span><strong>{{ booking.salon.name }}, {{ booking.salon.address }}, {{ booking.salon.city }}</strong></div>
+  </div>
   </div>
 
   <div class="m-actions bk-actions">
