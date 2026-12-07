@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from . import notifications
 from .booking import local_now, starts_at
 from .manage_forms import AbsenceForm, ProfessionalForm, SalonHoursForm, SalonInfoForm, ServiceForm
 from .models import AvailabilityOverride, Booking, OpeningHours, Salon
@@ -93,8 +94,11 @@ def booking_action(request, slug, code, action):
         booking.status = new_status
         booking.cancelled_at = timezone.now() if action == "cancel" else None
         booking.save(update_fields=["status", "cancelled_at", "updated_at"])
+        emailed = action == "cancel" and notifications.booking_cancelled_by_salon(booking)
         messages.success(request, {
-            "cancel": f"Rendez-vous de {booking.client_name} annulé. Pensez à le prévenir ({booking.client_phone}).",
+            "cancel": f"Rendez-vous de {booking.client_name} annulé. "
+                      + ("Le client est prévenu par e-mail." if emailed
+                         else f"Pensez à le prévenir ({booking.client_phone})."),
             "completed": f"{booking.client_name} : venu.",
             "no_show": f"{booking.client_name} : absent.",
             "reset": f"{booking.client_name} : statut remis à « confirmé ».",

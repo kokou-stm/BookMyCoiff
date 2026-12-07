@@ -1,0 +1,12 @@
+{% autoescape off %}Bonjour {{ b.client_name }},
+
+Votre rendez-vous a bien été déplacé.
+Avant : {{ old_date|date:"l j F" }} à {{ old_time|time:"H:i" }}
+
+{% include "barbershopApp/emails/_booking_block.txt" %}
+
+Votre réservation : {{ booking_url }}
+
+À bientôt,
+BookMyCoiff
+{% endautoescape %}

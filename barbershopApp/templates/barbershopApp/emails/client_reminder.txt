@@ -1,0 +1,13 @@
+{% autoescape off %}Bonjour {{ b.client_name }},
+
+Petit rappel : vous avez rendez-vous demain.
+
+{% include "barbershopApp/emails/_booking_block.txt" %}
+
+Un empêchement ? Déplacez ou annulez ici pour libérer le créneau :
+{{ booking_url }}
+En retard le jour même ? Prévenez le salon depuis la même page.
+
+À demain,
+BookMyCoiff
+{% endautoescape %}

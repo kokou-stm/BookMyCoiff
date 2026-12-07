@@ -409,10 +409,10 @@ class BookingTests(TestCase):
 
         return f"/salons/salon-resa/reserver/?{urlencode(params)}"
 
-    def book(self, start="09:00", phone="+228 90 11 22 33", pro="any", client=None):
+    def book(self, start="09:00", phone="+228 90 11 22 33", pro="any", client=None, email=""):
         return (client or self.client).post(self.url(), {
             "service": self.service.pk, "pro": pro, "date": self.day.isoformat(), "time": start,
-            "client_name": "Ama", "client_phone": phone,
+            "client_name": "Ama", "client_phone": phone, "client_email": email,
         })
 
     def test_slots_every_15_minutes_within_opening_hours(self):
@@ -632,9 +632,10 @@ class BookingTests(TestCase):
             self.client.post(f"{detail}retard/", {"minutes": "45"})
         booking.refresh_from_db()
         self.assertEqual(booking.late_minutes, 10)
-        self.assertEqual(len(mail.outbox), 1)
-        self.assertEqual(mail.outbox[0].to, ["gerant@example.com"])
-        self.assertIn("~10 min", mail.outbox[0].subject)
+        late_mails = [m for m in mail.outbox if m.subject.startswith("Retard")]
+        self.assertEqual(len(late_mails), 1)
+        self.assertEqual(late_mails[0].to, ["gerant@example.com"])
+        self.assertIn("~10 min", late_mails[0].subject)
 
         self.client.force_login(self.owner)
         page = self.client.get(f"/mes-salons/salon-resa/?date={self.day.isoformat()}")
@@ -647,6 +648,77 @@ class BookingTests(TestCase):
         self.client.post(f"/reservation/{booking.code}/retard/", {"minutes": "10"})
         booking.refresh_from_db()
         self.assertIsNone(booking.late_minutes)
+
+    # --- Notifications par e-mail -----------------------------------------------------
+
+    def mails_to(self, address):
+        from django.core import mail
+
+        return [m for m in mail.outbox if m.to == [address]]
+
+    def test_booking_lifecycle_emails_client_and_owner(self):
+        from django.core import mail
+
+        self.owner.email = "gerant@example.com"
+        self.owner.save()
+        self.book(start="09:00", pro=self.koffi.pk, email="ama@example.com")
+        booking = Booking.objects.get()
+        client_mail = self.mails_to("ama@example.com")[0]
+        self.assertIn("Réservation confirmée : Salon Résa", client_mail.subject)
+        self.assertIn(booking.code, client_mail.body)
+        self.assertIn(f"/reservation/?code={booking.code}", client_mail.body)
+        self.assertNotIn("&#x27;", client_mail.body)
+        self.assertIn("Nouvelle réservation : Ama", self.mails_to("gerant@example.com")[0].subject)
+
+        mail.outbox.clear()
+        self.client.post(f"/reservation/{booking.code}/deplacer/", {"date": self.day.isoformat(), "time": "10:00"})
+        self.assertIn("Avant :", self.mails_to("ama@example.com")[0].body)
+        self.assertIn("déplacé", self.mails_to("gerant@example.com")[0].subject)
+
+        mail.outbox.clear()
+        self.client.post(f"/reservation/{booking.code}/annuler/")
+        self.assertIn("annulée", self.mails_to("ama@example.com")[0].subject)
+        self.assertIn("Annulation", self.mails_to("gerant@example.com")[0].subject)
+
+    def test_salon_cancellation_emails_client(self):
+        self.book(start="10:00", email="ama@example.com")
+        booking = Booking.objects.get()
+        self.client.force_login(self.owner)
+        response = self.client.post(f"/mes-salons/salon-resa/rdv/{booking.code}/cancel/", follow=True)
+        self.assertContains(response, "prévenu par e-mail")
+        self.assertIn("annulé par Salon Résa", self.mails_to("ama@example.com")[-1].subject)
+
+    def test_no_email_no_crash(self):
+        from django.core import mail
+
+        self.book()
+        self.assertEqual(mail.outbox, [])
+
+    def test_reminders_sent_once_for_tomorrow(self):
+        from datetime import timedelta
+
+        from django.core import mail
+
+        from .notifications import send_reminders
+
+        self.book(start="09:00", email="ama@example.com")
+        self.book(start="10:00", phone="90000002")
+        mail.outbox.clear()
+        evening_before = self.at(17) - timedelta(days=1)
+        self.assertEqual(send_reminders(now=evening_before), 1)
+        self.assertIn("Rappel : rendez-vous demain à 09:00", mail.outbox[0].subject)
+        self.assertEqual(send_reminders(now=evening_before), 0)
+        self.assertEqual(send_reminders(now=self.at(17)), 0)
+
+    def test_reminder_endpoint_requires_token(self):
+        from django.test import override_settings
+
+        self.assertEqual(self.client.post("/taches/rappels/").status_code, 403)
+        with override_settings(CRON_TOKEN="secret-test"):
+            self.assertEqual(self.client.post("/taches/rappels/", HTTP_X_CRON_TOKEN="faux").status_code, 403)
+            response = self.client.post("/taches/rappels/", HTTP_X_CRON_TOKEN="secret-test")
+        self.assertEqual(response.json(), {"sent": 0})
+        self.assertEqual(self.client.get("/taches/rappels/").status_code, 405)
 
     # --- Comptes clients ------------------------------------------------------------
 

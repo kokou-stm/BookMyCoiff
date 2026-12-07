@@ -7,15 +7,18 @@ from django.contrib.auth import authenticate, login
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.messages.views import SuccessMessageMixin
-from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Prefetch, Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 import segno
 from rest_framework import permissions, serializers, viewsets
 from rest_framework.decorators import action
@@ -50,6 +53,7 @@ from .models import (
     Service,
     WorkingHours,
 )
+from . import notifications
 from .manage_views import readiness
 from .search import SearchError, search_salons
 from .serializers import (
@@ -476,6 +480,7 @@ def booking_page(request, slug):
                 error = str(exc)
             else:
                 _remember_booking(request, booking.code)
+                notifications.booking_created(booking)
                 return redirect(f"{reverse('booking_detail', args=[booking.code])}?new=1")
 
     def link(**choices):
@@ -561,11 +566,14 @@ def booking_move(request, code):
         if start is None:
             error = "Ce créneau n'est plus disponible. Choisissez une autre heure."
         else:
+            old_date, old_time = booking.date, booking.start_time
             try:
-                move_booking(booking, professional=professional, day=day, start=time(start // 60, start % 60), now=now)
+                booking = move_booking(booking, professional=professional, day=day,
+                                       start=time(start // 60, start % 60), now=now)
             except BookingError as exc:
                 error = str(exc)
             else:
+                notifications.booking_moved(booking, old_date, old_time)
                 messages.success(request, "Votre rendez-vous est déplacé. Votre code ne change pas.")
                 return redirect(detail_url)
 
@@ -597,31 +605,15 @@ def booking_cancel(request, code):
     code = normalize_code(code)
     if request.method != "POST" or not _has_access(request, code):
         return redirect("booking_detail", code=code)
-    booking = get_object_or_404(Booking, code=code)
+    booking = get_object_or_404(Booking.objects.select_related("salon__owner", "professional", "customer"), code=code)
     try:
         cancel_booking(booking)
     except BookingError as exc:
         messages.error(request, str(exc))
     else:
+        notifications.booking_cancelled_by_client(booking)
         messages.success(request, "Votre réservation est annulée. Le créneau est libéré pour d'autres clients.")
     return redirect("booking_detail", code=code)
-
-
-def _notify_owner_late(request, booking):
-    owner_email = booking.salon.owner.email if booking.salon.owner_id else ""
-    if not (settings.EMAIL_ENABLED and owner_email):
-        return
-    manage_url = request.build_absolute_uri(
-        f"{reverse('manage_bookings', args=[booking.salon.slug])}?date={booking.date.isoformat()}"
-    )
-    send_mail(
-        f"Retard : {booking.client_name} à {booking.start_time:%H:%M} (~{booking.late_minutes} min)",
-        f"{booking.client_name} ({booking.client_phone}) prévient d'un retard d'environ "
-        f"{booking.late_minutes} minutes pour son rendez-vous de {booking.start_time:%H:%M} "
-        f"({booking.service_name}, avec {booking.professional.display_name if booking.professional else 'le salon'}).\n\n"
-        f"Voir les rendez-vous du jour : {manage_url}\n",
-        None, [owner_email], fail_silently=True,
-    )
 
 
 def booking_late(request, code):
@@ -638,7 +630,7 @@ def booking_late(request, code):
     except BookingError as exc:
         messages.error(request, str(exc))
     else:
-        _notify_owner_late(request, booking)
+        notifications.booking_late(booking)
         messages.success(request, f"Le salon est prévenu : retard d'environ {minutes} minutes.")
     return redirect("booking_detail", code=code)
 
@@ -653,3 +645,12 @@ def booking_lookup(request):
             return redirect("booking_detail", code=booking.code)
         not_found = True
     return render(request, "barbershopApp/booking_lookup.html", {"form": form, "not_found": not_found})
+
+
+@csrf_exempt
+@require_POST
+def cron_reminders(request):
+    token = request.headers.get("X-Cron-Token", "")
+    if not settings.CRON_TOKEN or not constant_time_compare(token, settings.CRON_TOKEN):
+        return JsonResponse({"error": "forbidden"}, status=403)
+    return JsonResponse({"sent": notifications.send_reminders()})

@@ -409,6 +409,7 @@ class Booking(TimestampedModel):
     cancelled_at = models.DateTimeField("annulée le", null=True, blank=True)
     late_minutes = models.PositiveSmallIntegerField("retard annoncé (min)", null=True, blank=True)
     late_reported_at = models.DateTimeField("retard annoncé le", null=True, blank=True)
+    reminder_sent_at = models.DateTimeField("rappel envoyé le", null=True, blank=True)
 
     class Meta:
         verbose_name = "réservation"

@@ -1,0 +1,6 @@
+{% autoescape off %}{{ b.client_name }} ({{ b.client_phone }}) a annulé son rendez-vous du {{ b.date|date:"l j F" }} à {{ b.start_time|time:"H:i" }} ({{ b.service_name }}, avec {{ pro }}).
+
+Le créneau est de nouveau proposé aux autres clients.
+
+Vos rendez-vous du jour : {{ manage_url }}
+{% endautoescape %}

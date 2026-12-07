@@ -1,0 +1,6 @@
+{% autoescape off %}Salon : {{ salon.name }}
+Adresse : {{ salon.address }}, {{ salon.city }}
+Quand : {{ b.date|date:"l j F Y" }} à {{ b.start_time|time:"H:i" }}
+Prestation : {{ b.service_name }} ({{ b.duration_minutes }} min, {{ b.price|floatformat:"0g" }} {{ currency }})
+Avec : {{ pro }}
+Code de réservation : {{ b.code }}{% endautoescape %}

@@ -1,0 +1,10 @@
+{% autoescape off %}Bonjour {{ b.client_name }},
+
+{{ salon.name }} a dû annuler votre rendez-vous du {{ b.date|date:"l j F" }} à {{ b.start_time|time:"H:i" }} ({{ b.service_name }}).
+Toutes nos excuses pour ce contretemps.
+
+Pour choisir un autre créneau : {{ rebook_url }}
+Pour joindre le salon : {{ salon.phone }}
+
+BookMyCoiff
+{% endautoescape %}

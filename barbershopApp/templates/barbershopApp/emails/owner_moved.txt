@@ -1,0 +1,7 @@
+{% autoescape off %}{{ b.client_name }} ({{ b.client_phone }}) a déplacé son rendez-vous.
+
+Avant : {{ old_date|date:"l j F" }} à {{ old_time|time:"H:i" }}
+Maintenant : {{ b.date|date:"l j F" }} à {{ b.start_time|time:"H:i" }}, avec {{ pro }} ({{ b.service_name }})
+
+Vos rendez-vous du jour : {{ manage_url }}
+{% endautoescape %}

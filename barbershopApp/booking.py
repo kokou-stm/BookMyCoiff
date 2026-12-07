@@ -166,7 +166,9 @@ def move_booking(booking, *, professional, day, start, now=None) -> Booking:
         booking.date = day
         booking.start_time = start
         booking.end_time = _time(_minutes(start) + service.blocked_minutes)
-        booking.save(update_fields=["professional", "date", "start_time", "end_time", "updated_at"])
+        booking.reminder_sent_at = None
+        booking.save(update_fields=["professional", "date", "start_time", "end_time", "reminder_sent_at",
+                                    "updated_at"])
         return booking
 
 LATE_CHOICES = (5, 10, 15, 20)

@@ -153,6 +153,10 @@ else:
     }
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'BookMyCoiff <no-reply@bookmycoiff.local>')
 EMAIL_ENABLED = not IS_PRODUCTION or bool(os.environ.get('EMAIL_HOST'))
+SITE_URL = os.environ.get('SITE_URL', '').rstrip('/') or (
+    f'https://{AZURE_HOSTNAME}' if AZURE_HOSTNAME else 'http://127.0.0.1:8000'
+)
+CRON_TOKEN = os.environ.get('CRON_TOKEN', '')
 
 REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],

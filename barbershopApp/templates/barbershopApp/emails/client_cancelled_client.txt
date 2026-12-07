@@ -1,0 +1,9 @@
+{% autoescape off %}Bonjour {{ b.client_name }},
+
+Votre réservation du {{ b.date|date:"l j F" }} à {{ b.start_time|time:"H:i" }} chez {{ salon.name }} est annulée.
+
+Pour reprendre un rendez-vous : {{ rebook_url }}
+
+À bientôt,
+BookMyCoiff
+{% endautoescape %}

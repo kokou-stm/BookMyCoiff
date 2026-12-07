@@ -1,0 +1,10 @@
+{% autoescape off %}Nouvelle réservation chez {{ salon.name }}.
+
+Client : {{ b.client_name }} · {{ b.client_phone }}{% if b.client_email %} · {{ b.client_email }}{% endif %}
+Quand : {{ b.date|date:"l j F Y" }} à {{ b.start_time|time:"H:i" }}
+Prestation : {{ b.service_name }} ({{ b.duration_minutes }} min, {{ b.price|floatformat:"0g" }} {{ currency }})
+Avec : {{ pro }}{% if b.note %}
+Message : « {{ b.note }} »{% endif %}
+
+Vos rendez-vous du jour : {{ manage_url }}
+{% endautoescape %}

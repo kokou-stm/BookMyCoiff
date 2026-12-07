@@ -1,0 +1,14 @@
+{% autoescape off %}Bonjour {{ b.client_name }},
+
+Votre rendez-vous est confirmé.
+
+{% include "barbershopApp/emails/_booking_block.txt" %}
+
+Pour le retrouver, le déplacer ou l'annuler (votre code et votre téléphone vous seront demandés) :
+{{ booking_url }}
+
+Paiement au salon. Pour toute question, appelez le salon : {{ salon.phone }}
+
+À bientôt,
+BookMyCoiff
+{% endautoescape %}

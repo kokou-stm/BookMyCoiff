@@ -1,0 +1,4 @@
+{% autoescape off %}{{ b.client_name }} ({{ b.client_phone }}) prévient d'un retard d'environ {{ b.late_minutes }} minutes pour son rendez-vous de {{ b.start_time|time:"H:i" }} ({{ b.service_name }}, avec {{ pro }}).
+
+Vos rendez-vous du jour : {{ manage_url }}
+{% endautoescape %}

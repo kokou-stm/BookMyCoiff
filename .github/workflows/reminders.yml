@@ -1,0 +1,26 @@
+name: Rappels de rendez-vous
+
+on:
+  schedule:
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    name: Envoyer les rappels du lendemain
+    runs-on: ubuntu-latest
+    steps:
+      - name: Déclencher l'envoi
+        env:
+          CRON_TOKEN: ${{ secrets.CRON_TOKEN }}
+        run: |
+          if [ -z "$CRON_TOKEN" ]; then
+            echo "Secret CRON_TOKEN absent : rien à faire."
+            exit 0
+          fi
+          curl --fail-with-body -sS -m 120 -X POST \
+            -H "X-Cron-Token: $CRON_TOKEN" \
+            https://bookmycoiff.azurewebsites.net/taches/rappels/
