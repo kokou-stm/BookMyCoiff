@@ -18,7 +18,39 @@ La plateforme propose :
 - Espace boutique pour produits de coiffure
 - Interface complète pour les prestataires (salons et indépendants)
 ---
- 
+
+## Etapes ( Faits & Pas encore fait)
+
+### Côté client
+
+- Recherche de salons : filtres, salons autour de moi, fiche du salon en fenêtre, lien partageable.
+- Réservation sans compte : choix de la prestation, du coiffeur, du jour et de l'heure.
+- Code de réservation avec QR code.
+- Retrouver sa réservation avec le code et le téléphone.
+- Annuler sa réservation.
+- Déplacer sa réservation (même code).
+
+
+### Côté profesionnels
+
+- Inscription du salon : formulaire en étapes, carte, horaires, photo.
+- Connexion par e-mail ou identifiant, changement de mot de passe.
+- Espace gérant :
+  - rendez-vous du jour, à marquer « Venu », « Absent » ou annulés ;
+  - prestations : prix, durée, marge ;
+  - équipe, avec des horaires propres à chaque coiffeur ;
+  - horaires du salon, absences et fermetures ;
+  - fiche du salon et pause des réservations.
+- Mot de passe oublié en ligne.
+
+### Pas encore fait
+
+- Signaler un retard.
+- Notifications de confirmation et de rappel.
+- Comptes clients.
+- Paiement.
+- Messagerie, avis, fidélité, coiffure à domicile, boutique.
+
 ## Docs
 Documentation word( en Brouillon) [Lien vers le doc](https://docs.google.com/document/d/1vaJXxq72N8pdWMHnOw1gvr8BpvN97334knPUoGiQbbg/edit?tab=t.0)
 
