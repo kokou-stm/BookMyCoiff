@@ -378,7 +378,7 @@ class SalonRegisterTests(TestCase):
         self.assertRedirects(self.client.get("/mes-salons/"), "/connexion/?next=/mes-salons/")
         get_user_model().objects.create_user("kossi@example.com", password="coupe-royale-2026")
         response = self.client.post("/connexion/", {"username": "Kossi@example.com", "password": "coupe-royale-2026"})
-        self.assertRedirects(response, "/mes-salons/")
+        self.assertRedirects(response, "/mon-compte/", target_status_code=302)
 
     def test_home_links_to_register_page(self):
         self.assertContains(self.client.get("/"), 'href="/inscrire-mon-salon/"')
@@ -648,6 +648,80 @@ class BookingTests(TestCase):
         booking.refresh_from_db()
         self.assertIsNone(booking.late_minutes)
 
+    # --- Comptes clients ------------------------------------------------------------
+
+    def signup(self, client=None, email="ama@example.com", next_url=""):
+        return (client or self.client).post(f"/creer-un-compte/{'?next=' + next_url if next_url else ''}", {
+            "first_name": "Ama", "last_name": "Mensah", "email": email, "phone": "+228 90 11 22 33",
+            "password1": "coiffure-2026!", "password2": "coiffure-2026!", "next": next_url,
+        })
+
+    def test_signup_attaches_bookings_made_before(self):
+        self.book()
+        booking = Booking.objects.get()
+        response = self.signup()
+        self.assertRedirects(response, "/mes-reservations/")
+        booking.refresh_from_db()
+        self.assertEqual(booking.customer.email, "ama@example.com")
+        self.assertEqual(booking.customer.customer.phone, "+228 90 11 22 33")
+        page = self.client.get("/mes-reservations/")
+        self.assertContains(page, "Salon Résa")
+        self.assertContains(page, booking.code)
+
+    def test_logged_in_customer_books_with_prefilled_form_and_sees_it_anywhere(self):
+        self.signup(client=Client())
+        user = get_user_model().objects.get(email="ama@example.com")
+        self.client.force_login(user)
+        page = self.client.get(self.url(service=self.service.pk, pro="any", date=self.day.isoformat(), time="09:00"))
+        self.assertContains(page, 'value="+228 90 11 22 33"')
+        self.assertContains(page, 'value="Ama Mensah"')
+        self.book()
+        booking = Booking.objects.get()
+        self.assertEqual(booking.customer, user)
+
+        other_browser = Client()
+        other_browser.force_login(user)
+        self.assertContains(other_browser.get(f"/reservation/{booking.code}/"), booking.code)
+        self.assertContains(other_browser.get("/mes-reservations/"), booking.code)
+
+    def test_customer_cannot_see_someone_elses_booking(self):
+        self.book()
+        code = Booking.objects.get().code
+        intruder = Client()
+        self.signup(client=intruder, email="autre@example.com")
+        self.assertRedirects(intruder.get(f"/reservation/{code}/"), f"/reservation/?code={code}")
+        intruder.post(f"/reservation/{code}/annuler/")
+        self.assertEqual(Booking.objects.get().status, Booking.Status.CONFIRMED)
+
+    def test_login_redirects_customer_to_bookings_and_owner_to_salons(self):
+        self.signup(client=Client())
+        response = self.client.post("/connexion/", {"username": "AMA@example.com", "password": "coiffure-2026!"})
+        self.assertRedirects(response, "/mon-compte/", target_status_code=302)
+        self.assertRedirects(self.client.get("/mon-compte/"), "/mes-reservations/")
+        self.client.force_login(self.owner)
+        self.assertRedirects(self.client.get("/mon-compte/"), "/mes-salons/")
+
+    def test_login_attaches_bookings_and_lookup_adds_old_ones(self):
+        self.signup(client=Client())
+        self.book(start="09:00")
+        first = Booking.objects.get()
+        self.client.post("/connexion/", {"username": "ama@example.com", "password": "coiffure-2026!"})
+        first.refresh_from_db()
+        self.assertIsNotNone(first.customer)
+
+        elsewhere = Client()
+        self.book(start="10:00", client=elsewhere)
+        second = Booking.objects.exclude(pk=first.pk).get()
+        self.client.post("/reservation/", {"code": second.code, "phone": "90112233"})
+        second.refresh_from_db()
+        self.assertEqual(second.customer, first.customer)
+
+    def test_signup_rejects_existing_email_and_unsafe_next(self):
+        self.signup(client=Client())
+        self.assertContains(self.signup(client=Client()), "Un compte existe déjà")
+        response = self.signup(client=Client(), email="b@example.com", next_url="https://evil.example.com/")
+        self.assertRedirects(response, "/mes-reservations/")
+
 
 class AccountTests(TestCase):
     def setUp(self):
@@ -659,12 +733,12 @@ class AccountTests(TestCase):
         return self.client.post("/connexion/", {"username": username, "password": password})
 
     def test_login_with_username(self):
-        self.assertRedirects(self.login("kokou", "mot-de-passe-2026"), "/mes-salons/")
+        self.assertRedirects(self.login("kokou", "mot-de-passe-2026"), "/mon-compte/", target_status_code=302)
 
     def test_login_with_email_any_case(self):
-        self.assertRedirects(self.login("  kokou@EXAMPLE.com ", "mot-de-passe-2026"), "/mes-salons/")
+        self.assertRedirects(self.login("  kokou@EXAMPLE.com ", "mot-de-passe-2026"), "/mon-compte/", target_status_code=302)
         self.assertRedirects(Client().post("/connexion/", {"username": "Gerant@Example.com", "password": "autre-passe-2026"}),
-                             "/mes-salons/")
+                             "/mon-compte/", target_status_code=302)
 
     def test_wrong_password_shows_french_error(self):
         response = self.login("kokou", "mauvais")
@@ -675,7 +749,7 @@ class AccountTests(TestCase):
         response = self.client.post("/mot-de-passe/", {
             "old_password": "mot-de-passe-2026", "new_password1": "nouveau-passe-2027", "new_password2": "nouveau-passe-2027",
         })
-        self.assertRedirects(response, "/mes-salons/")
+        self.assertRedirects(response, "/mon-compte/", target_status_code=302)
         self.assertTrue(get_user_model().objects.get(username="kokou").check_password("nouveau-passe-2027"))
 
     def test_password_reset_by_email(self):
@@ -689,7 +763,7 @@ class AccountTests(TestCase):
         response = self.client.post(form.redirect_chain[-1][0], {
             "new_password1": "tout-neuf-2027", "new_password2": "tout-neuf-2027",
         })
-        self.assertRedirects(response, "/mes-salons/")
+        self.assertRedirects(response, "/mon-compte/", target_status_code=302)
         self.assertTrue(get_user_model().objects.get(username="kokou").check_password("tout-neuf-2027"))
 
     def test_password_reset_disabled_without_smtp(self):

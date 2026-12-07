@@ -14,6 +14,7 @@ from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
 import segno
 from rest_framework import permissions, serializers, viewsets
@@ -37,7 +38,7 @@ from .booking import (
     normalize_code,
     report_late,
 )
-from .forms import BookingContactForm, BookingLookupForm, OwnerSignupForm, SalonForm
+from .forms import BookingContactForm, BookingLookupForm, CustomerSignupForm, OwnerSignupForm, SalonForm
 from .models import (
     AvailabilityOverride,
     Booking,
@@ -281,7 +282,7 @@ def _service_tiles(query):
 
 class PasswordChangeView(SuccessMessageMixin, auth_views.PasswordChangeView):
     template_name = "barbershopApp/password_change.html"
-    success_url = reverse_lazy("my_salons")
+    success_url = reverse_lazy("account_home")
     success_message = "Votre mot de passe a été modifié."
 
 
@@ -364,6 +365,53 @@ SESSION_BOOKINGS = "booking_codes"
 def _remember_booking(request, code):
     codes = [c for c in request.session.get(SESSION_BOOKINGS, []) if c != code]
     request.session[SESSION_BOOKINGS] = (codes + [code])[-20:]
+    if request.user.is_authenticated:
+        Booking.objects.filter(code=code, customer__isnull=True).update(customer=request.user)
+
+
+def attach_session_bookings(request, user):
+    codes = request.session.get(SESSION_BOOKINGS, [])
+    if codes:
+        Booking.objects.filter(code__in=codes, customer__isnull=True).update(customer=user)
+
+
+def _has_access(request, code):
+    if code in request.session.get(SESSION_BOOKINGS, []):
+        return True
+    return request.user.is_authenticated and Booking.objects.filter(code=code, customer=request.user).exists()
+
+
+@login_required
+def account_home(request):
+    if request.user.owned_salons.exists() or not hasattr(request.user, "customer"):
+        return redirect("my_salons")
+    return redirect("my_bookings")
+
+
+def customer_signup(request):
+    if request.user.is_authenticated:
+        return redirect("account_home")
+    next_url = request.POST.get("next") or request.GET.get("next", "")
+    if not url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
+        next_url = ""
+    form = CustomerSignupForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        messages.success(request, "Votre compte est créé. Vos réservations sont maintenant regroupées ici.")
+        return redirect(next_url or "my_bookings")
+    return render(request, "barbershopApp/customer_signup.html", {"form": form, "next": next_url})
+
+
+@login_required
+def my_bookings(request):
+    today = local_now().date()
+    bookings = list(request.user.bookings.select_related("salon", "professional").order_by("date", "start_time"))
+    upcoming = [b for b in bookings if b.date >= today and b.status == Booking.Status.CONFIRMED]
+    past = [b for b in reversed(bookings) if b not in upcoming][:30]
+    return render(request, "barbershopApp/my_bookings.html", {
+        "upcoming": upcoming, "past": past, "currency": getattr(settings, "BOOKMYCOIFF_CURRENCY", ""),
+    })
 
 
 def _parse_day(value, allowed):
@@ -380,6 +428,14 @@ def _group_times(minutes):
         label = f"{m // 60:02d}:{m % 60:02d}"
         groups["Matin" if m < 12 * 60 else "Après-midi" if m < 17 * 60 else "Soir"].append(label)
     return [(name, items) for name, items in groups.items() if items]
+
+
+def _contact_initial(user):
+    if not user.is_authenticated:
+        return {}
+    profile = getattr(user, "customer", None)
+    return {"client_name": user.get_full_name(), "client_phone": profile.phone if profile else "",
+            "client_email": user.email}
 
 
 def booking_page(request, slug):
@@ -403,7 +459,9 @@ def booking_page(request, slug):
     start = next((m for m in times if f"{m // 60:02d}:{m % 60:02d}" == start_label), None)
 
     error = None
-    form = BookingContactForm(request.POST if request.method == "POST" else None) if start is not None else None
+    form = None
+    if start is not None:
+        form = BookingContactForm(request.POST if request.method == "POST" else None, initial=_contact_initial(request.user))
     if request.method == "POST":
         if start is None:
             error = "Ce créneau n'est plus disponible. Choisissez une autre heure."
@@ -411,7 +469,8 @@ def booking_page(request, slug):
             try:
                 booking = create_booking(
                     salon=salon, service=service, professional=professional, day=day,
-                    start=time(start // 60, start % 60), now=now, **form.cleaned_data,
+                    start=time(start // 60, start % 60), now=now,
+                    customer=request.user if request.user.is_authenticated else None, **form.cleaned_data,
                 )
             except BookingError as exc:
                 error = str(exc)
@@ -456,7 +515,7 @@ def booking_qr_svg(request, code):
 
 def booking_detail(request, code):
     code = normalize_code(code)
-    if code not in request.session.get(SESSION_BOOKINGS, []):
+    if not _has_access(request, code):
         return redirect(f"{reverse('booking_lookup')}?{urlencode({'code': code})}")
     booking = get_object_or_404(Booking.objects.select_related("salon", "professional"), code=code)
     return render(request, "barbershopApp/booking_detail.html", {
@@ -472,7 +531,7 @@ def booking_detail(request, code):
 
 def booking_move(request, code):
     code = normalize_code(code)
-    if code not in request.session.get(SESSION_BOOKINGS, []):
+    if not _has_access(request, code):
         return redirect(f"{reverse('booking_lookup')}?{urlencode({'code': code})}")
     booking = get_object_or_404(Booking.objects.select_related("salon", "professional", "service"), code=code)
     detail_url = reverse("booking_detail", args=[code])
@@ -536,7 +595,7 @@ def booking_move(request, code):
 
 def booking_cancel(request, code):
     code = normalize_code(code)
-    if request.method != "POST" or code not in request.session.get(SESSION_BOOKINGS, []):
+    if request.method != "POST" or not _has_access(request, code):
         return redirect("booking_detail", code=code)
     booking = get_object_or_404(Booking, code=code)
     try:
@@ -567,7 +626,7 @@ def _notify_owner_late(request, booking):
 
 def booking_late(request, code):
     code = normalize_code(code)
-    if request.method != "POST" or code not in request.session.get(SESSION_BOOKINGS, []):
+    if request.method != "POST" or not _has_access(request, code):
         return redirect("booking_detail", code=code)
     booking = get_object_or_404(Booking.objects.select_related("salon__owner", "professional"), code=code)
     try:

@@ -93,7 +93,7 @@ def days_with_slots(salon, service, professional=None, now=None, ignore=None):
 
 
 def create_booking(*, salon, service, professional, day, start, client_name, client_phone,
-                   client_email="", note="", now=None) -> Booking:
+                   client_email="", note="", customer=None, now=None) -> Booking:
     if service.salon_id != salon.pk or (professional and professional.salon_id != salon.pk):
         raise BookingError("Cette prestation ou ce coiffeur n'appartient pas au salon.")
 
@@ -124,7 +124,7 @@ def create_booking(*, salon, service, professional, day, start, client_name, cli
             service_name=service.name, price=service.price, duration_minutes=service.duration_minutes,
             date=day, start_time=start, end_time=_time(_minutes(start) + service.blocked_minutes),
             client_name=client_name.strip(), client_phone=client_phone.strip(),
-            client_email=client_email.strip(), note=note.strip(),
+            client_email=client_email.strip(), note=note.strip(), customer=customer,
         )
 
 

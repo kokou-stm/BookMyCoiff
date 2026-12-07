@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model, password_validation
 from django.contrib.auth.forms import AuthenticationForm
 from django.utils.text import slugify
 
-from .models import OpeningHours, Professional, Salon, Weekday
+from .models import CustomerProfile, OpeningHours, Professional, Salon, Weekday
 
 User = get_user_model()
 
@@ -202,6 +202,29 @@ class BookingContactForm(forms.Form):
 
     def clean_client_phone(self):
         return _clean_phone(self.cleaned_data["client_phone"])
+
+
+class CustomerSignupForm(OwnerSignupForm):
+    phone = forms.CharField(
+        label="Téléphone", max_length=30,
+        help_text="Pour que le salon puisse vous joindre. Il préremplit vos réservations.",
+        widget=forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "placeholder": "+228 90 00 00 00"}),
+    )
+    field_order = ["first_name", "last_name", "email", "phone", "password1", "password2"]
+
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(username__iexact=email).exists() or User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("Un compte existe déjà avec cet e-mail. Connectez-vous.")
+        return email
+
+    def clean_phone(self):
+        return _clean_phone(self.cleaned_data["phone"])
+
+    def save(self):
+        user = super().save()
+        CustomerProfile.objects.create(user=user, phone=self.cleaned_data["phone"])
+        return user
 
 
 class BookingLookupForm(forms.Form):

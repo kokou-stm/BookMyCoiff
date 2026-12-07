@@ -5,7 +5,7 @@
 {% block content %}
 <div class="auth-box">
   <h1>Connexion</h1>
-  <p class="muted">Espace des gérants de salon.</p>
+  <p class="muted">Clients et gérants de salon.</p>
   <form method="post" class="form-card" novalidate>
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
@@ -23,7 +23,7 @@
     </div>
     <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
   </form>
-  <p class="muted auth-alt">Pas encore de compte ? <a href="{% url 'salon_register' %}" class="link">Inscrire mon salon</a></p>
-  <p class="muted auth-alt">Vous êtes client ? Pas besoin de compte : <a href="{% url 'booking_lookup' %}" class="link">retrouver ma réservation</a></p>
+  <p class="muted auth-alt">Pas encore de compte ? <a href="{% url 'customer_signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="link">Créer un compte client</a> · <a href="{% url 'salon_register' %}" class="link">Inscrire mon salon</a></p>
+  <p class="muted auth-alt">Pas besoin de compte pour réserver : <a href="{% url 'booking_lookup' %}" class="link">retrouver ma réservation</a> avec son code.</p>
 </div>
 {% endblock %}

@@ -363,6 +363,17 @@ def new_booking_code() -> str:
     return "".join(secrets.choice(BOOKING_CODE_ALPHABET) for _ in range(BOOKING_CODE_LENGTH))
 
 
+class CustomerProfile(TimestampedModel):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="customer")
+    phone = models.CharField("téléphone", max_length=30)
+
+    class Meta:
+        verbose_name = "profil client"
+
+    def __str__(self):
+        return f"{self.user.get_full_name() or self.user.username} — {self.phone}"
+
+
 class Booking(TimestampedModel):
     class Status(models.TextChoices):
         CONFIRMED = "confirmed", "Confirmée"
@@ -377,6 +388,10 @@ class Booking(TimestampedModel):
         Professional, on_delete=models.SET_NULL, null=True, related_name="bookings", verbose_name="coiffeur"
     )
     service = models.ForeignKey(Service, on_delete=models.SET_NULL, null=True, related_name="bookings")
+    customer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="bookings", verbose_name="compte client",
+    )
     service_name = models.CharField("prestation", max_length=120)
     price = models.DecimalField("prix", max_digits=10, decimal_places=2)
     duration_minutes = models.PositiveSmallIntegerField("durée (min)")

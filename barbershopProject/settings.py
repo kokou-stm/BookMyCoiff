@@ -163,7 +163,7 @@ REST_FRAMEWORK = {
 BOOKMYCOIFF_CURRENCY = 'FCFA'
 
 LOGIN_URL = 'login'
-LOGIN_REDIRECT_URL = 'my_salons'
+LOGIN_REDIRECT_URL = 'account_home'
 LOGOUT_REDIRECT_URL = 'home'
 AUTHENTICATION_BACKENDS = [
     'barbershopApp.auth_backends.EmailOrUsernameBackend',

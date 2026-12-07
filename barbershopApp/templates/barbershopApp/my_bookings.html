@@ -1,0 +1,44 @@
+{% extends "barbershopApp/base.html" %}
+
+{% block title %}Mes réservations — BookMyCoiff{% endblock %}
+
+{% block content %}
+<div class="form-head form-head-row">
+  <div>
+    <h1>Mes réservations</h1>
+    <p class="muted">Bonjour {{ user.first_name|default:user.username }}. · <a href="{% url 'password_change' %}" class="link">Changer mon mot de passe</a></p>
+  </div>
+  <a href="{% url 'home' %}" class="btn btn-primary">Réserver</a>
+</div>
+
+<section class="bookings-block">
+  <h3>À venir</h3>
+  {% for b in upcoming %}
+    <a class="booking-line booking-link" href="{% url 'booking_detail' b.code %}">
+      <span class="booking-when">{{ b.date|date:"D j M" }} · {{ b.start_time|time:"H:i" }}</span>
+      <span class="booking-what"><strong>{{ b.salon.name }}</strong>
+        <br><span class="muted">{{ b.service_name }} · {{ b.professional.display_name|default:"Le salon" }} · {{ b.price|floatformat:"0g" }} {{ currency }}</span>
+        {% if b.late_minutes %}<br><span class="mg-bk-late">Retard annoncé : ~{{ b.late_minutes }} min</span>{% endif %}</span>
+      <span class="booking-status">{{ b.code }}</span>
+    </a>
+  {% empty %}
+    <p class="muted">Aucun rendez-vous à venir. <a href="{% url 'home' %}" class="link">Trouver un salon</a></p>
+  {% endfor %}
+</section>
+
+{% if past %}
+<section class="bookings-block">
+  <h3>Historique</h3>
+  {% for b in past %}
+    <a class="booking-line booking-link{% if b.is_cancelled %} is-cancelled{% endif %}" href="{% url 'booking_detail' b.code %}">
+      <span class="booking-when">{{ b.date|date:"D j M Y" }}</span>
+      <span class="booking-what"><strong>{{ b.salon.name }}</strong>
+        <br><span class="muted">{{ b.service_name }} · {{ b.professional.display_name|default:"Le salon" }}</span></span>
+      <span class="booking-status">{% if b.status == "confirmed" %}Passé{% else %}{{ b.get_status_display }}{% endif %}</span>
+    </a>
+  {% endfor %}
+</section>
+{% endif %}
+
+<p class="muted bk-lookup">Une réservation faite sans être connecté ? <a href="{% url 'booking_lookup' %}" class="link">Ajoutez-la avec son code</a></p>
+{% endblock %}

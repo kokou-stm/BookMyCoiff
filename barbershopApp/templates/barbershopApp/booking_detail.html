@@ -70,6 +70,11 @@
   {% endif %}
 </div>
 
+{% if not user.is_authenticated %}
+  <p class="muted bk-lookup">Créez un compte pour retrouver vos réservations sans code :
+    <a href="{% url 'customer_signup' %}?next={{ request.path|urlencode }}" class="link">créer un compte</a></p>
+{% endif %}
+
 <p class="muted bk-lookup">
   <a href="{% url 'booking' booking.salon.slug %}" class="link">Réserver un autre créneau</a> ·
   <a href="{% url 'home' %}" class="link">Retour à l'accueil</a>

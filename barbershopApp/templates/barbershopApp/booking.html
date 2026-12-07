@@ -122,6 +122,9 @@
       <div><span class="muted">Prestation</span><strong>{{ service.name }} · {{ service.price|floatformat:"0g" }} {{ currency }}</strong></div>
       <div><span class="muted">Avec</span><strong>{% if professional %}{{ professional.display_name }}{% else %}Le premier coiffeur disponible{% endif %}</strong></div>
     </div>
+    {% if not user.is_authenticated %}
+      <p class="muted bk-hint">Vous avez un compte ? <a class="link" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}%23coordonnees">Connectez-vous</a> pour remplir automatiquement.</p>
+    {% endif %}
     <form method="post" action="#coordonnees" class="bk-form" novalidate>
       {% csrf_token %}
       <input type="hidden" name="service" value="{{ service.pk }}">

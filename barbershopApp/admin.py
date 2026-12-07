@@ -5,6 +5,7 @@ from django.utils.html import format_html
 from .models import (
     AvailabilityOverride,
     Booking,
+    CustomerProfile,
     Equipment,
     OpeningHours,
     Professional,
@@ -95,6 +96,7 @@ class BookingAdmin(admin.ModelAdmin):
     search_fields = ("code", "client_name", "client_phone", "client_email", "salon__name")
     date_hierarchy = "date"
     readonly_fields = ("code", "created_at", "updated_at", "cancelled_at")
+    raw_id_fields = ("customer",)
     actions = ["cancel_by_salon"]
 
     @admin.action(description="Annuler (au nom du salon)")
@@ -103,3 +105,10 @@ class BookingAdmin(admin.ModelAdmin):
             status=Booking.Status.CANCELLED_BY_SALON, cancelled_at=timezone.now(), updated_at=timezone.now()
         )
         self.message_user(request, f"{count} réservation(s) annulée(s).", messages.SUCCESS)
+
+
+@admin.register(CustomerProfile)
+class CustomerProfileAdmin(admin.ModelAdmin):
+    list_display = ("user", "phone", "created_at")
+    search_fields = ("user__email", "user__first_name", "user__last_name", "phone")
+    raw_id_fields = ("user",)
