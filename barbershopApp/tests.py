@@ -427,6 +427,15 @@ class BookingTests(TestCase):
             "client_name": "Ama", "client_phone": phone, "client_email": email,
         })
 
+    def test_salon_owner_cannot_book(self):
+        self.client.force_login(self.owner)
+        self.assertRedirects(self.book(), "/mes-salons/")
+        self.assertFalse(Booking.objects.exists())
+        self.assertNotContains(self.client.get("/"), "data-can-book")
+
+    def test_visitor_sees_booking_buttons(self):
+        self.assertContains(self.client.get("/"), "data-can-book")
+
     def test_slots_every_15_minutes_within_opening_hours(self):
         from .booking import available_times
 

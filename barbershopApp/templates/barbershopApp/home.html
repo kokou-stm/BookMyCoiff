@@ -7,7 +7,7 @@
   <meta name="description" content="Trouvez le salon de coiffure le plus proche, comparez les prix et les coiffeurs, réservez votre créneau.">
   <link rel="stylesheet" href="{% static 'barbershopApp/home.css' %}">
 </head>
-<body data-currency="{{ currency }}">
+<body data-currency="{{ currency }}"{% if can_book %} data-can-book{% endif %}>
 
 {% include "barbershopApp/_topbar.html" %}
 
@@ -158,7 +158,7 @@
               {% if located %}<span>{{ salon.distance_km|floatformat:1 }} km</span>{% endif %}
               {% if salon.min_price is not None %}<span>À partir de <strong>{{ salon.min_price|floatformat:0 }} {{ currency }}</strong></span>{% endif %}
             </p>
-            <button type="button" class="btn btn-primary btn-block" data-salon="{{ salon.slug }}">Voir &amp; réserver</button>
+            <button type="button" class="btn btn-primary btn-block" data-salon="{{ salon.slug }}">{% if can_book %}Voir &amp; réserver{% else %}Voir le salon{% endif %}</button>
           </div>
         </article>
       {% endfor %}

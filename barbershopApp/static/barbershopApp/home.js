@@ -5,6 +5,7 @@
   const modal = document.getElementById("salon-modal");
   const modalBody = document.getElementById("modal-body");
   const currency = document.body.dataset.currency || "";
+  const canBook = "canBook" in document.body.dataset;
 
   function h(tag, attrs, ...children) {
     const el = document.createElement(tag);
@@ -183,15 +184,15 @@
       ),
       s.description && h("p", { class: "m-desc" }, s.description),
       h("div", { class: "m-actions" },
-        s.is_accepting_bookings && h("a", { class: "btn btn-primary", href: bookingUrl(s.slug) }, "Réserver en ligne"),
-        h("a", { class: s.is_accepting_bookings ? "btn btn-light" : "btn btn-primary", href: `tel:${s.phone}` }, "Appeler le salon"),
+        canBook && s.is_accepting_bookings && h("a", { class: "btn btn-primary", href: bookingUrl(s.slug) }, "Réserver en ligne"),
+        h("a", { class: canBook && s.is_accepting_bookings ? "btn btn-light" : "btn btn-primary", href: `tel:${s.phone}` }, "Appeler le salon"),
         phoneDigits && h("a", { class: "btn btn-light", href: `https://wa.me/${phoneDigits}`, target: "_blank", rel: "noopener" }, "WhatsApp"),
         h("a", {
           class: "btn btn-ghost", target: "_blank", rel: "noopener",
           href: `https://www.google.com/maps/search/?api=1&query=${s.latitude},${s.longitude}`,
         }, "Itinéraire")
       ),
-      s.is_accepting_bookings && h("p", { class: "notice" },
+      canBook && s.is_accepting_bookings && h("p", { class: "notice" },
         "Réservation sans création de compte : vous recevez un code pour retrouver ou annuler votre rendez-vous.")
     );
 
@@ -206,7 +207,7 @@
           ),
           h("td", { class: "s-time" }, duration(sv.duration_minutes)),
           h("td", { class: "s-price" }, price(sv.price)),
-          s.is_accepting_bookings && h("td", { class: "s-book" },
+          canBook && s.is_accepting_bookings && h("td", { class: "s-book" },
             h("a", { class: "btn btn-light btn-sm", href: bookingUrl(s.slug, sv.id) }, "Réserver"))
         )
       )))

@@ -232,6 +232,10 @@ class ManageAvailabilityOverrideViewSet(OwnedByProfessionalViewSet):
 HOME_PAGE_SIZE = 12
 
 
+def is_salon_owner(user):
+    return user.is_authenticated and user.owned_salons.exists()
+
+
 def home(request):
     try:
         salons = search_salons(request.GET)
@@ -260,6 +264,7 @@ def home(request):
             "lng": request.GET.get("lng", ""),
         },
         "located": isinstance(salons, list),
+        "can_book": not is_salon_owner(request.user),
         "active_filters": sum((
             bool(request.GET.get("service_category")),
             request.GET.get("home_service") == "true",
@@ -444,6 +449,9 @@ def _contact_initial(user):
 
 def booking_page(request, slug):
     salon = get_object_or_404(Salon.objects.filter(is_published=True), slug=slug)
+    if is_salon_owner(request.user):
+        messages.error(request, "La réservation en ligne est réservée aux clients. Connectez-vous avec un compte client pour réserver.")
+        return redirect("my_salons")
     params = request.POST if request.method == "POST" else request.GET
     services = list(salon.services.filter(is_active=True))
     service = next((s for s in services if str(s.pk) == params.get("service")), None)
