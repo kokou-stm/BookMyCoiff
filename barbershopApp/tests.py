@@ -286,6 +286,7 @@ class SalonRegisterTests(TestCase):
         data = {
             "name": "Coupe Royale", "phone": "+228 90 11 22 33", "address": "5 rue des Palmiers",
             "city": "Lomé", "latitude": "6.130000", "longitude": "1.220000", "workstation_count": "2",
+            "service_name": "Coupe homme", "service_category": "haircut", "service_price": "2000", "service_duration": "30",
             "owner_is_pro": "on",
             "day0_open": "on", "day0_start": "09:00", "day0_end": "18:00",
         }
@@ -299,6 +300,17 @@ class SalonRegisterTests(TestCase):
         }
         data.update(extra)
         return data
+
+    def test_requires_first_service(self):
+        data = {**self.salon_data(), **self.account_data()}
+        data.pop("service_name")
+        self.assertContains(self.client.post(self.URL, data), "Ajoutez au moins une prestation.")
+        self.assertFalse(Salon.objects.filter(name="Coupe Royale").exists())
+
+    def test_first_service_is_created(self):
+        self.client.post(self.URL, {**self.salon_data(), **self.account_data()})
+        service = Salon.objects.get(name="Coupe Royale").services.get()
+        self.assertEqual((service.name, service.price, service.duration_minutes), ("Coupe homme", 2000, 30))
 
     def test_page_is_public(self):
         response = self.client.get(self.URL)

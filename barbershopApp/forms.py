@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model, password_validation
 from django.contrib.auth.forms import AuthenticationForm
 from django.utils.text import slugify
 
-from .models import CustomerProfile, OpeningHours, Professional, Salon, Weekday
+from .models import CustomerProfile, OpeningHours, Professional, Salon, Service, Weekday
 
 User = get_user_model()
 
@@ -116,6 +116,22 @@ class SalonForm(WeeklyHoursMixin, forms.ModelForm):
         label="Je coiffe aussi dans ce salon", required=False, initial=True,
         help_text="Crée votre profil de coiffeur pour que les clients puissent réserver avec vous.",
     )
+    service_name = forms.CharField(
+        label="Nom de la prestation", max_length=120,
+        widget=forms.TextInput(attrs={"placeholder": "Ex. Coupe homme"}),
+        error_messages={"required": "Ajoutez au moins une prestation."},
+    )
+    service_category = forms.ChoiceField(label="Catégorie", choices=Service.Category.choices, initial=Service.Category.HAIRCUT)
+    service_price = forms.DecimalField(
+        label="Prix (FCFA)", min_value=0, max_digits=10, decimal_places=2,
+        widget=forms.NumberInput(attrs={"min": 0, "step": 50, "placeholder": "2000"}),
+        error_messages={"required": "Indiquez le prix."},
+    )
+    service_duration = forms.IntegerField(
+        label="Durée (minutes)", min_value=5, max_value=600,
+        widget=forms.NumberInput(attrs={"min": 5, "step": 5, "placeholder": "30"}),
+        error_messages={"required": "Indiquez la durée."},
+    )
 
     class Meta:
         model = Salon
@@ -165,6 +181,13 @@ class SalonForm(WeeklyHoursMixin, forms.ModelForm):
         OpeningHours.objects.bulk_create(
             OpeningHours(salon=salon, weekday=day, start_time=start, end_time=end)
             for day, start, end in self.weekly_hours
+        )
+        Service.objects.create(
+            salon=salon, name=self.cleaned_data["service_name"].strip(),
+            category=self.cleaned_data["service_category"],
+            price=self.cleaned_data["service_price"],
+            duration_minutes=self.cleaned_data["service_duration"],
+            available_at_home=salon.offers_home_service,
         )
         if self.cleaned_data.get("owner_is_pro") and not hasattr(owner, "professional_profile"):
             Professional.objects.create(salon=salon, user=owner, display_name=owner.first_name or salon.name)

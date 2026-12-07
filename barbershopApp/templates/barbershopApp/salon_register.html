@@ -51,6 +51,17 @@
     </div>
   </fieldset>
 
+  <fieldset class="form-section step" data-step="Prestation">
+    <legend>Première prestation</legend>
+    <p class="muted section-hint">Obligatoire pour que les clients puissent réserver. Vous pourrez en ajouter d'autres ensuite.</p>
+    <div class="grid-2">
+      {% include "barbershopApp/_field.html" with field=form.service_name %}
+      {% include "barbershopApp/_field.html" with field=form.service_category %}
+      {% include "barbershopApp/_field.html" with field=form.service_price %}
+      {% include "barbershopApp/_field.html" with field=form.service_duration %}
+    </div>
+  </fieldset>
+
   <fieldset class="form-section step" data-step="Contact">
     <legend>Contact</legend>
     <div class="grid-2">
