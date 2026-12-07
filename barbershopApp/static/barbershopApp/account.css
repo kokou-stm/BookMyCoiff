@@ -196,6 +196,8 @@ a.bk-day:hover { border-color: var(--accent); }
 .bk-detail .bk-recap { margin-bottom: 16px; }
 .bk-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .bk-move { margin-top: 16px; }
+.bk-late { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.bk-late-choices { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 6px; }
 .bk-cancel { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .bk-cancel .btn { color: #b91c1c; }
 
@@ -284,6 +286,7 @@ a.bk-day:hover { border-color: var(--accent); }
 .mg-bk-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: .92rem; }
 .mg-bk-client { font-size: 1rem; }
 .mg-bk-note { font-style: italic; }
+.mg-bk-late { color: #92400e; font-weight: 600; }
 .mg-bk-code { font-family: ui-monospace, Menlo, monospace; font-size: .8rem; }
 .mg-bk-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .mg-bk.is-cancelled { opacity: .55; }

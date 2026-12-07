@@ -9,6 +9,7 @@ from .models import AvailabilityOverride, Booking, OpeningHours, Professional, S
 
 MONDAY = date(2026, 11, 23)
 
+
 class AvailabilityTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -65,11 +66,13 @@ class AvailabilityTests(TestCase):
                 professional=self.pro, date=MONDAY, kind="closed", start_time=time(15), end_time=time(14)
             )
 
+
 def make_salon(owner, slug, lat=6.13, lng=1.22, published=True):
     return Salon.objects.create(
         owner=owner, name=slug.title(), slug=slug, phone="000", address="rue",
         city="Lomé", latitude=lat, longitude=lng, is_published=published,
     )
+
 
 class PublicApiTests(APITestCase):
     @classmethod
@@ -106,6 +109,7 @@ class PublicApiTests(APITestCase):
         self.assertEqual(r.data["days"][1]["ranges"], [])
         bad = self.client.get(f"/api/professionals/{self.pro.id}/availability/", {"days": 99})
         self.assertEqual(bad.status_code, 400)
+
 
 class ManageApiTests(APITestCase):
     @classmethod
@@ -194,6 +198,7 @@ class ManageApiTests(APITestCase):
         })
         self.assertEqual(r.status_code, 400)
 
+
 class HomePageTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -256,6 +261,7 @@ class HomePageTests(TestCase):
         self.assertEqual(r.context["active_filters"], 2)
         self.assertContains(r, 'class="filters-count">2<')
 
+
 class CoverPhotoTests(TestCase):
     def test_cover_photo_wins_over_gallery_and_falls_back(self):
         owner = get_user_model().objects.create_user("gerant")
@@ -271,6 +277,7 @@ class CoverPhotoTests(TestCase):
         self.assertContains(r, "/media/salons/covers/facade.jpg")
         r = self.client.get("/api/salons/cover/")
         self.assertTrue(r.data["cover_photo"].endswith("/media/salons/covers/facade.jpg"))
+
 
 class SalonRegisterTests(TestCase):
     URL = "/inscrire-mon-salon/"
@@ -375,6 +382,7 @@ class SalonRegisterTests(TestCase):
 
     def test_home_links_to_register_page(self):
         self.assertContains(self.client.get("/"), 'href="/inscrire-mon-salon/"')
+
 
 class BookingTests(TestCase):
 
@@ -587,6 +595,60 @@ class BookingTests(TestCase):
         response = self.client.get(f"/reservation/{booking.code}/deplacer/")
         self.assertRedirects(response, f"/reservation/{booking.code}/", fetch_redirect_response=False)
 
+    def at(self, hour, minute=0):
+        from datetime import datetime
+
+        from django.utils import timezone
+
+        return timezone.make_aware(datetime.combine(self.day, time(hour, minute)))
+
+    def test_late_window(self):
+        from .booking import can_report_late
+
+        self.book(start="10:00")
+        booking = Booking.objects.get()
+        self.assertFalse(can_report_late(booking, now=self.at(6, 59)))
+        self.assertTrue(can_report_late(booking, now=self.at(7)))
+        self.assertTrue(can_report_late(booking, now=self.at(10, 30)))
+        self.assertFalse(can_report_late(booking, now=self.at(10, 31)))
+        booking.status = Booking.Status.CANCELLED_BY_CLIENT
+        self.assertFalse(can_report_late(booking, now=self.at(9)))
+
+    def test_report_late_shows_to_manager_and_emails_owner(self):
+        from unittest import mock
+
+        from django.core import mail
+
+        self.owner.email = "gerant@example.com"
+        self.owner.save()
+        self.book(start="10:00")
+        booking = Booking.objects.get()
+        detail = f"/reservation/{booking.code}/"
+        with mock.patch("barbershopApp.booking.local_now", return_value=self.at(9, 40)):
+            self.assertContains(self.client.get(detail), "Vous allez être en retard")
+            response = self.client.post(f"{detail}retard/", {"minutes": "10"})
+            self.assertRedirects(response, detail, fetch_redirect_response=False)
+            self.assertContains(self.client.get(detail), "Retard annoncé : environ 10 min")
+            self.client.post(f"{detail}retard/", {"minutes": "45"})
+        booking.refresh_from_db()
+        self.assertEqual(booking.late_minutes, 10)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["gerant@example.com"])
+        self.assertIn("~10 min", mail.outbox[0].subject)
+
+        self.client.force_login(self.owner)
+        page = self.client.get(f"/mes-salons/salon-resa/?date={self.day.isoformat()}")
+        self.assertContains(page, "Retard annoncé : ~10 min")
+
+    def test_late_refused_outside_window(self):
+        self.book(start="10:00")
+        booking = Booking.objects.get()
+        self.assertNotContains(self.client.get(f"/reservation/{booking.code}/"), "Vous allez être en retard")
+        self.client.post(f"/reservation/{booking.code}/retard/", {"minutes": "10"})
+        booking.refresh_from_db()
+        self.assertIsNone(booking.late_minutes)
+
+
 class AccountTests(TestCase):
     def setUp(self):
         User = get_user_model()
@@ -637,6 +699,7 @@ class AccountTests(TestCase):
         self.assertContains(response, "pas encore disponible")
         self.assertEqual(len(mail.outbox), 0)
 
+
 class WeeklyScheduleTests(TestCase):
     def test_custom_hours_make_other_days_off(self):
         owner = get_user_model().objects.create_user("g-week")
@@ -648,6 +711,7 @@ class WeeklyScheduleTests(TestCase):
         WorkingHours.objects.create(professional=pro, weekday=0, start_time=time(10), end_time=time(16))
         self.assertEqual(pro.availability_for(MONDAY), [(time(10), time(16))])
         self.assertEqual(pro.availability_for(date(2026, 11, 24)), [])
+
 
 class ManageSpaceTests(TestCase):
 

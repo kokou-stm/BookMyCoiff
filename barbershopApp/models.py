@@ -6,6 +6,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 
+
 class Weekday(models.IntegerChoices):
     MONDAY = 0, "Lundi"
     TUESDAY = 1, "Mardi"
@@ -15,12 +16,14 @@ class Weekday(models.IntegerChoices):
     SATURDAY = 5, "Samedi"
     SUNDAY = 6, "Dimanche"
 
+
 class TimestampedModel(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         abstract = True
+
 
 class TimeRangeMixin(models.Model):
 
@@ -34,6 +37,7 @@ class TimeRangeMixin(models.Model):
         super().clean()
         if self.start_time and self.end_time and self.end_time <= self.start_time:
             raise ValidationError({"end_time": "L'heure de fin doit être après l'heure de début."})
+
 
 class Salon(TimestampedModel):
     owner = models.ForeignKey(
@@ -92,6 +96,7 @@ class Salon(TimestampedModel):
             for h in self.opening_hours.filter(weekday=day.weekday()).order_by("start_time")
         ]
 
+
 class SalonPhoto(TimestampedModel):
     class Kind(models.TextChoices):
         SETTING = "setting", "Cadre"
@@ -115,6 +120,7 @@ class SalonPhoto(TimestampedModel):
     def __str__(self):
         return f"{self.salon} — {self.get_kind_display()} #{self.pk}"
 
+
 class Equipment(models.Model):
 
     salon = models.ForeignKey(Salon, on_delete=models.CASCADE, related_name="equipment")
@@ -130,6 +136,7 @@ class Equipment(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class Professional(TimestampedModel):
 
@@ -185,6 +192,7 @@ class Professional(TimestampedModel):
                 ranges = _subtract(ranges, (o.start_time, o.end_time))
         return ranges
 
+
 class Service(TimestampedModel):
     class Category(models.TextChoices):
         HAIRCUT = "haircut", "Coupe"
@@ -231,6 +239,7 @@ class Service(TimestampedModel):
                 {"available_at_home": "Le salon ne propose pas de services à domicile."}
             )
 
+
 class OpeningHours(TimeRangeMixin):
 
     salon = models.ForeignKey(Salon, on_delete=models.CASCADE, related_name="opening_hours")
@@ -248,6 +257,7 @@ class OpeningHours(TimeRangeMixin):
 
     def __str__(self):
         return f"{self.get_weekday_display()} {self.start_time:%H:%M}–{self.end_time:%H:%M}"
+
 
 class WorkingHours(TimeRangeMixin):
 
@@ -268,6 +278,7 @@ class WorkingHours(TimeRangeMixin):
 
     def __str__(self):
         return f"{self.professional.display_name} — {self.get_weekday_display()} {self.start_time:%H:%M}–{self.end_time:%H:%M}"
+
 
 class AvailabilityOverride(TimestampedModel):
 
@@ -318,6 +329,7 @@ class AvailabilityOverride(TimestampedModel):
         if self.kind == self.Kind.OPEN and self.is_full_day:
             raise ValidationError("Une ouverture exceptionnelle doit avoir des heures.")
 
+
 def _merge(ranges: list[tuple[time, time]]) -> list[tuple[time, time]]:
     merged: list[tuple[time, time]] = []
     for start, end in sorted(ranges):
@@ -326,6 +338,7 @@ def _merge(ranges: list[tuple[time, time]]) -> list[tuple[time, time]]:
         else:
             merged.append((start, end))
     return merged
+
 
 def _subtract(ranges: list[tuple[time, time]], cut: tuple[time, time]) -> list[tuple[time, time]]:
     cut_start, cut_end = cut
@@ -343,10 +356,12 @@ def _subtract(ranges: list[tuple[time, time]], cut: tuple[time, time]) -> list[t
 BOOKING_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 BOOKING_CODE_LENGTH = 6
 
+
 def new_booking_code() -> str:
     import secrets
 
     return "".join(secrets.choice(BOOKING_CODE_ALPHABET) for _ in range(BOOKING_CODE_LENGTH))
+
 
 class Booking(TimestampedModel):
     class Status(models.TextChoices):
@@ -377,6 +392,8 @@ class Booking(TimestampedModel):
 
     status = models.CharField("statut", max_length=20, choices=Status.choices, default=Status.CONFIRMED)
     cancelled_at = models.DateTimeField("annulée le", null=True, blank=True)
+    late_minutes = models.PositiveSmallIntegerField("retard annoncé (min)", null=True, blank=True)
+    late_reported_at = models.DateTimeField("retard annoncé le", null=True, blank=True)
 
     class Meta:
         verbose_name = "réservation"

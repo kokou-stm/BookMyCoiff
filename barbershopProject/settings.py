@@ -6,8 +6,10 @@ from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+
 def env_bool(name, default=False):
     return os.environ.get(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
+
 
 def env_list(name):
     return [item.strip() for item in os.environ.get(name, '').split(',') if item.strip()]

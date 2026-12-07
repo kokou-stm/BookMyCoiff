@@ -4,19 +4,23 @@ from django.db.models import Min, Q
 
 from .models import Professional, Salon, Service
 
+
 class SearchError(ValueError):
     pass
+
 
 def haversine_km(lat1, lng1, lat2, lng2):
     lat1, lng1, lat2, lng2 = map(math.radians, map(float, (lat1, lng1, lat2, lng2)))
     a = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
     return 6371 * 2 * math.asin(math.sqrt(a))
 
+
 def _float(params, name):
     try:
         return float(params[name])
     except (TypeError, ValueError):
         raise SearchError({name: "Nombre attendu."})
+
 
 def published_salons():
     return (
@@ -25,6 +29,7 @@ def published_salons():
         .annotate(min_price=Min("services__price", filter=Q(services__is_active=True)))
         .order_by("name")
     )
+
 
 def search_salons(params):
     qs = published_salons()

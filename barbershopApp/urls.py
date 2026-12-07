@@ -4,9 +4,11 @@ from rest_framework.routers import APIRootView, DefaultRouter
 
 from . import views
 
+
 class PublicAPIRootView(APIRootView):
 
     permission_classes = [permissions.AllowAny]
+
 
 class Router(DefaultRouter):
     APIRootView = PublicAPIRootView

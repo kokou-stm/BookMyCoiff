@@ -36,6 +36,7 @@
         <strong class="mg-bk-client">{{ b.client_name }}</strong>
         <span><a class="link" href="tel:{{ b.client_phone }}">{{ b.client_phone }}</a>{% if b.client_email %} · {{ b.client_email }}{% endif %}</span>
         <span class="muted">{{ b.service_name }} · {{ b.duration_minutes }} min · {{ b.price|floatformat:"0g" }} {{ currency }} · avec {{ b.professional.display_name|default:"—" }}</span>
+        {% if b.late_minutes and b.status == "confirmed" %}<span class="mg-bk-late">Retard annoncé : ~{{ b.late_minutes }} min · prévenu à {{ b.late_reported_at|time:"H:i" }}</span>{% endif %}
         {% if b.note %}<span class="mg-bk-note">« {{ b.note }} »</span>{% endif %}
         <span class="muted mg-bk-code">Code {{ b.code }}</span>
       </div>

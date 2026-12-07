@@ -10,6 +10,7 @@ from barbershopApp.views import (
     PasswordChangeView,
     PasswordResetView,
     booking_cancel,
+    booking_late,
     booking_move,
     booking_detail,
     booking_lookup,
@@ -42,6 +43,7 @@ urlpatterns = [
     path('reservation/<str:code>/', booking_detail, name='booking_detail'),
     path('reservation/<str:code>/annuler/', booking_cancel, name='booking_cancel'),
     path('reservation/<str:code>/deplacer/', booking_move, name='booking_move'),
+    path('reservation/<str:code>/retard/', booking_late, name='booking_late'),
     path('connexion/', auth_views.LoginView.as_view(
         template_name='barbershopApp/login.html', authentication_form=LoginForm, redirect_authenticated_user=True,
         extra_context={'password_reset_enabled': settings.EMAIL_ENABLED},

@@ -63,6 +63,7 @@ SALONS = [
     },
 ]
 
+
 class Command(BaseCommand):
     help = "Crée des salons de démonstration (fictifs) pour visualiser la page d'accueil."
 

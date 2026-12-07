@@ -11,37 +11,48 @@ MIN_NOTICE_MINUTES = 30
 DAYS_AHEAD = 14
 MAX_ACTIVE_BOOKINGS_PER_PHONE = 3
 
+
 class BookingError(Exception):
     pass
+
 
 def _minutes(t: time) -> int:
     return t.hour * 60 + t.minute
 
+
 def _time(minutes: int) -> time:
     return time(minutes // 60, minutes % 60)
+
 
 def phone_key(phone: str) -> str:
     return re.sub(r"\D", "", phone or "")[-8:]
 
+
 def normalize_code(code: str) -> str:
     return re.sub(r"[^A-Za-z0-9]", "", code or "").upper()
+
 
 def local_now():
     return timezone.localtime()
 
+
 def starts_at(booking: Booking):
     return timezone.make_aware(datetime.combine(booking.date, booking.start_time))
+
 
 def booking_days(now=None):
     today = (now or local_now()).date()
     return [today + timedelta(days=i) for i in range(DAYS_AHEAD + 1)]
 
+
 def bookable_professionals(salon, service):
     pros = salon.professionals.filter(is_active=True, is_accepting_bookings=True).prefetch_related("services")
     return [p for p in pros if not p.services.all() or any(s.pk == service.pk for s in p.services.all())]
 
+
 def _confirmed(qs):
     return qs.filter(status=Booking.Status.CONFIRMED)
+
 
 def available_times(salon, service, day, professional=None, now=None, ignore=None):
     now = now or local_now()
@@ -75,9 +86,11 @@ def available_times(salon, service, day, professional=None, now=None, ignore=Non
                 m += SLOT_STEP_MINUTES
     return dict(sorted(times.items()))
 
+
 def days_with_slots(salon, service, professional=None, now=None, ignore=None):
     now = now or local_now()
     return [(day, len(available_times(salon, service, day, professional, now, ignore))) for day in booking_days(now)]
+
 
 def create_booking(*, salon, service, professional, day, start, client_name, client_phone,
                    client_email="", note="", now=None) -> Booking:
@@ -114,14 +127,17 @@ def create_booking(*, salon, service, professional, day, start, client_name, cli
             client_email=client_email.strip(), note=note.strip(),
         )
 
+
 def find_booking(code, phone):
     booking = Booking.objects.select_related("salon", "professional").filter(code=normalize_code(code)).first()
     if booking and phone_key(phone) and phone_key(booking.client_phone) == phone_key(phone):
         return booking
     return None
 
+
 def can_cancel(booking, now=None) -> bool:
     return booking.status == Booking.Status.CONFIRMED and starts_at(booking) > (now or local_now())
+
 
 def move_target(booking):
     service, salon = booking.service, booking.salon
@@ -129,6 +145,7 @@ def move_target(booking):
         raise BookingError("Cette réservation ne peut pas être déplacée en ligne. Appelez le salon.")
     pros = bookable_professionals(salon, service)
     return service, next((p for p in pros if p.pk == booking.professional_id), None)
+
 
 def move_booking(booking, *, professional, day, start, now=None) -> Booking:
     if not can_cancel(booking, now):
@@ -151,6 +168,28 @@ def move_booking(booking, *, professional, day, start, now=None) -> Booking:
         booking.end_time = _time(_minutes(start) + service.blocked_minutes)
         booking.save(update_fields=["professional", "date", "start_time", "end_time", "updated_at"])
         return booking
+
+LATE_CHOICES = (5, 10, 15, 20)
+LATE_OPENS_BEFORE = timedelta(hours=3)
+LATE_CLOSES_AFTER = timedelta(minutes=30)
+
+
+def can_report_late(booking, now=None) -> bool:
+    if booking.status != Booking.Status.CONFIRMED:
+        return False
+    start = starts_at(booking)
+    return start - LATE_OPENS_BEFORE <= (now or local_now()) <= start + LATE_CLOSES_AFTER
+
+
+def report_late(booking, minutes, now=None) -> None:
+    if minutes not in LATE_CHOICES:
+        raise BookingError("Choisissez une durée de retard.")
+    if not can_report_late(booking, now):
+        raise BookingError("Le retard se signale le jour même, à partir de 3 h avant le rendez-vous.")
+    booking.late_minutes = minutes
+    booking.late_reported_at = timezone.now()
+    booking.save(update_fields=["late_minutes", "late_reported_at", "updated_at"])
+
 
 def cancel_booking(booking, now=None) -> None:
     if not can_cancel(booking, now):

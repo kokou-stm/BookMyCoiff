@@ -12,6 +12,7 @@ from .models import (
     WorkingHours,
 )
 
+
 class ModelCleanMixin:
 
     def validate(self, attrs):
@@ -30,10 +31,12 @@ class ModelCleanMixin:
             )
         return attrs
 
+
 class OwnedSalonField(serializers.PrimaryKeyRelatedField):
 
     def get_queryset(self):
         return Salon.objects.filter(owner=self.context["request"].user)
+
 
 class ManagedProfessionalField(serializers.PrimaryKeyRelatedField):
 
@@ -42,6 +45,7 @@ class ManagedProfessionalField(serializers.PrimaryKeyRelatedField):
 
         return managed_professionals(self.context["request"].user)
 
+
 class OpeningHoursSerializer(ModelCleanMixin, serializers.ModelSerializer):
     salon = OwnedSalonField()
     weekday_display = serializers.CharField(source="get_weekday_display", read_only=True)
@@ -49,6 +53,7 @@ class OpeningHoursSerializer(ModelCleanMixin, serializers.ModelSerializer):
     class Meta:
         model = OpeningHours
         fields = ["id", "salon", "weekday", "weekday_display", "start_time", "end_time"]
+
 
 class ServiceSerializer(ModelCleanMixin, serializers.ModelSerializer):
     salon = OwnedSalonField()
@@ -62,12 +67,14 @@ class ServiceSerializer(ModelCleanMixin, serializers.ModelSerializer):
             "duration_minutes", "buffer_minutes", "blocked_minutes", "available_at_home", "is_active",
         ]
 
+
 class EquipmentSerializer(serializers.ModelSerializer):
     salon = OwnedSalonField()
 
     class Meta:
         model = Equipment
         fields = ["id", "salon", "name", "description"]
+
 
 class SalonPhotoSerializer(serializers.ModelSerializer):
     salon = OwnedSalonField()
@@ -84,6 +91,7 @@ class SalonPhotoSerializer(serializers.ModelSerializer):
             if obj and obj.salon_id != salon.id:
                 raise serializers.ValidationError({key: "Doit appartenir au même salon."})
         return attrs
+
 
 class ProfessionalSerializer(serializers.ModelSerializer):
     salon = OwnedSalonField()
@@ -115,6 +123,7 @@ class ProfessionalSerializer(serializers.ModelSerializer):
                 )
         return attrs
 
+
 class PublicProfessionalSerializer(serializers.ModelSerializer):
     class Meta:
         model = Professional
@@ -122,6 +131,7 @@ class PublicProfessionalSerializer(serializers.ModelSerializer):
             "id", "display_name", "photo", "bio", "qualifications",
             "years_of_experience", "services", "is_accepting_bookings",
         ]
+
 
 class SalonSerializer(serializers.ModelSerializer):
 
@@ -133,6 +143,7 @@ class SalonSerializer(serializers.ModelSerializer):
             "offers_home_service", "is_accepting_bookings", "is_published",
         ]
         read_only_fields = ["base_rating", "is_published"]
+
 
 class SalonListSerializer(serializers.ModelSerializer):
 
@@ -157,6 +168,7 @@ class SalonListSerializer(serializers.ModelSerializer):
     def get_distance_km(self, salon):
         distance = getattr(salon, "distance_km", None)
         return round(distance, 2) if distance is not None else None
+
 
 class SalonDetailSerializer(SalonListSerializer):
 
@@ -193,6 +205,7 @@ class SalonDetailSerializer(SalonListSerializer):
     def get_opening_hours(self, salon):
         return self._many(OpeningHoursSerializer, salon.opening_hours.all())
 
+
 class WorkingHoursSerializer(ModelCleanMixin, serializers.ModelSerializer):
     professional = ManagedProfessionalField()
     weekday_display = serializers.CharField(source="get_weekday_display", read_only=True)
@@ -200,6 +213,7 @@ class WorkingHoursSerializer(ModelCleanMixin, serializers.ModelSerializer):
     class Meta:
         model = WorkingHours
         fields = ["id", "professional", "weekday", "weekday_display", "start_time", "end_time"]
+
 
 class AvailabilityOverrideSerializer(ModelCleanMixin, serializers.ModelSerializer):
     professional = ManagedProfessionalField()

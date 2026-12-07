@@ -14,23 +14,28 @@ from .models import (
     WorkingHours,
 )
 
+
 class OpeningHoursInline(admin.TabularInline):
     model = OpeningHours
     extra = 0
 
+
 class EquipmentInline(admin.TabularInline):
     model = Equipment
     extra = 0
+
 
 class SalonPhotoInline(admin.TabularInline):
     model = SalonPhoto
     extra = 0
     fields = ("image", "kind", "caption", "service", "professional", "position")
 
+
 class ServiceInline(admin.TabularInline):
     model = Service
     extra = 0
     fields = ("name", "category", "price", "duration_minutes", "buffer_minutes", "available_at_home", "is_active")
+
 
 @admin.register(Salon)
 class SalonAdmin(admin.ModelAdmin):
@@ -48,13 +53,16 @@ class SalonAdmin(admin.ModelAdmin):
             return "—"
         return format_html('<img src="{}" style="max-height:120px;border-radius:8px">', salon.cover_photo.url)
 
+
 class WorkingHoursInline(admin.TabularInline):
     model = WorkingHours
     extra = 0
 
+
 class AvailabilityOverrideInline(admin.TabularInline):
     model = AvailabilityOverride
     extra = 0
+
 
 @admin.register(Professional)
 class ProfessionalAdmin(admin.ModelAdmin):
@@ -65,17 +73,20 @@ class ProfessionalAdmin(admin.ModelAdmin):
     filter_horizontal = ("services",)
     inlines = [WorkingHoursInline, AvailabilityOverrideInline]
 
+
 @admin.register(Service)
 class ServiceAdmin(admin.ModelAdmin):
     list_display = ("name", "salon", "category", "price", "duration_minutes", "buffer_minutes", "is_active")
     list_filter = ("category", "salon", "is_active", "available_at_home")
     search_fields = ("name", "salon__name")
 
+
 @admin.register(AvailabilityOverride)
 class AvailabilityOverrideAdmin(admin.ModelAdmin):
     list_display = ("professional", "date", "kind", "start_time", "end_time", "reason")
     list_filter = ("kind", "date", "professional__salon")
     date_hierarchy = "date"
+
 
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):

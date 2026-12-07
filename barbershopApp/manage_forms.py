@@ -9,6 +9,7 @@ from .models import AvailabilityOverride, Professional, Service
 
 MAX_ABSENCE_DAYS = 60
 
+
 class SalonInfoForm(forms.ModelForm):
 
     class Meta(SalonForm.Meta):
@@ -23,6 +24,7 @@ class SalonInfoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["cover_photo"].label = "Photo de couverture"
 
+
 class SalonHoursForm(WeeklyHoursMixin, forms.Form):
     def __init__(self, *args, salon, **kwargs):
         super().__init__(*args, **kwargs)
@@ -34,6 +36,7 @@ class SalonHoursForm(WeeklyHoursMixin, forms.Form):
         cleaned = super().clean()
         self.clean_weekly_hours(cleaned)
         return cleaned
+
 
 class ServiceForm(forms.ModelForm):
     class Meta:
@@ -72,6 +75,7 @@ class ServiceForm(forms.ModelForm):
         if others.exists():
             raise forms.ValidationError("Vous avez déjà une prestation avec ce nom.")
         return name
+
 
 class ProfessionalForm(WeeklyHoursMixin, forms.ModelForm):
     custom_hours = forms.BooleanField(
@@ -133,6 +137,7 @@ class ProfessionalForm(WeeklyHoursMixin, forms.ModelForm):
                 for d, s, e in self.weekly_hours
             )
         return pro
+
 
 class AbsenceForm(forms.Form):
 

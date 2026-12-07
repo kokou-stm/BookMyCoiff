@@ -41,6 +41,23 @@
        href="https://www.google.com/maps/search/?api=1&amp;query={{ booking.salon.latitude }},{{ booking.salon.longitude }}">Itinéraire</a>
   </div>
 
+  {% if can_report_late %}
+    <div class="bk-late">
+      {% if booking.late_minutes %}
+        <p><strong>Retard annoncé : environ {{ booking.late_minutes }} min.</strong> Le salon est prévenu. Vous pouvez corriger :</p>
+      {% else %}
+        <p><strong>Vous allez être en retard ?</strong> Prévenez le salon en un clic.</p>
+      {% endif %}
+      <form method="post" action="{% url 'booking_late' booking.code %}" class="bk-late-choices">
+        {% csrf_token %}
+        {% for m in late_choices %}
+          <button type="submit" name="minutes" value="{{ m }}" class="btn btn-sm {% if booking.late_minutes == m %}btn-primary{% else %}btn-light{% endif %}">~{{ m }} min</button>
+        {% endfor %}
+      </form>
+      <p class="muted bk-hint">Plus de 20 minutes ? Appelez le salon : <a class="link" href="tel:{{ booking.salon.phone }}">{{ booking.salon.phone }}</a>. Il pourra devoir raccourcir ou décaler la prestation.</p>
+    </div>
+  {% endif %}
+
   {% if can_cancel %}
     <div class="bk-move">
       <a class="btn btn-primary" href="{% url 'booking_move' booking.code %}">Changer de jour ou d'heure</a>

@@ -9,6 +9,7 @@ from .models import OpeningHours, Professional, Salon, Weekday
 
 User = get_user_model()
 
+
 class LoginForm(AuthenticationForm):
 
     username = forms.CharField(label="E-mail ou identifiant", max_length=254,
@@ -21,6 +22,7 @@ class LoginForm(AuthenticationForm):
 
     def clean_username(self):
         return self.cleaned_data["username"].strip()
+
 
 class OwnerSignupForm(forms.Form):
 
@@ -58,6 +60,7 @@ class OwnerSignupForm(forms.Form):
         )
 
 DEFAULT_START, DEFAULT_END = time(8), time(20)
+
 
 class WeeklyHoursMixin:
 
@@ -98,12 +101,14 @@ class WeeklyHoursMixin:
         if self.hours_required and not self.weekly_hours and not self.errors:
             raise forms.ValidationError("Indiquez au moins un jour d'ouverture.")
 
+
 def hours_by_day(rows):
     result = {}
     for h in rows:
         start, end = result.get(h.weekday, (h.start_time, h.end_time))
         result[h.weekday] = (min(start, h.start_time), max(end, h.end_time))
     return result
+
 
 class SalonForm(WeeklyHoursMixin, forms.ModelForm):
 
@@ -165,6 +170,7 @@ class SalonForm(WeeklyHoursMixin, forms.ModelForm):
             Professional.objects.create(salon=salon, user=owner, display_name=owner.first_name or salon.name)
         return salon
 
+
 def unique_salon_slug(name):
     base = slugify(name)[:40] or "salon"
     slug, n = base, 2
@@ -172,12 +178,14 @@ def unique_salon_slug(name):
         slug, n = f"{base}-{n}", n + 1
     return slug
 
+
 def _clean_phone(value):
     import re
 
     if len(re.sub(r"\D", "", value)) < 8:
         raise forms.ValidationError("Numéro de téléphone incomplet.")
     return value.strip()
+
 
 class BookingContactForm(forms.Form):
     client_name = forms.CharField(label="Votre nom", max_length=120,
@@ -194,6 +202,7 @@ class BookingContactForm(forms.Form):
 
     def clean_client_phone(self):
         return _clean_phone(self.cleaned_data["client_phone"])
+
 
 class BookingLookupForm(forms.Form):
     code = forms.CharField(label="Code de réservation", max_length=12,
