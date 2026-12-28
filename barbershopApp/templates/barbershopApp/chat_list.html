@@ -19,7 +19,10 @@
         <a class="chat-row" href="{% url 'chat_detail' conversation.pk %}">
           <div class="chat-row-title">
             <strong>{{ conversation.other_label }}</strong>
-            <span class="muted">{{ conversation.updated_at|date:"d/m/Y à H:i" }}</span>
+            <span class="chat-row-meta">
+              {% if conversation.unread_count %}<span class="chat-unread" aria-label="{{ conversation.unread_count }} nouveau{{ conversation.unread_count|pluralize }} message{{ conversation.unread_count|pluralize }}"> {{ conversation.unread_count }} nouveau{{ conversation.unread_count|pluralize }}</span>{% endif %}
+              <span class="muted">{{ conversation.updated_at|date:"d/m/Y à H:i" }}</span>
+            </span>
           </div>
           {% with last_message=conversation.messages.last %}
             {% if last_message %}
