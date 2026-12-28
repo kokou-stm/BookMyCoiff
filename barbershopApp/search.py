@@ -17,9 +17,12 @@ def haversine_km(lat1, lng1, lat2, lng2):
 
 def _float(params, name):
     try:
-        return float(params[name])
+        value = float(params[name])
     except (TypeError, ValueError):
         raise SearchError({name: "Nombre attendu."})
+    if not math.isfinite(value):
+        raise SearchError({name: "Nombre fini attendu."})
+    return value
 
 
 def published_salons():
@@ -50,19 +53,31 @@ def search_salons(params):
         qs = qs.filter(is_accepting_bookings=True)
     if min_rating := params.get("min_rating"):
         try:
-            qs = qs.filter(base_rating__gte=float(min_rating))
-        except ValueError:
+            min_rating_value = float(min_rating)
+        except (TypeError, ValueError):
             raise SearchError({"min_rating": "Nombre attendu."})
+        if not math.isfinite(min_rating_value) or not 0 <= min_rating_value <= 5:
+            raise SearchError({"min_rating": "La note minimale doit être comprise entre 0 et 5."})
+        qs = qs.filter(base_rating__gte=min_rating_value)
     if category := params.get("service_category"):
         qs = qs.filter(
             id__in=Service.objects.filter(category=category, is_active=True).values("salon_id")
         )
 
-    if not (params.get("lat") and params.get("lng")):
+    has_lat, has_lng = bool(params.get("lat")), bool(params.get("lng"))
+    if has_lat != has_lng:
+        raise SearchError({"location": "La latitude et la longitude sont toutes deux requises."})
+    if not has_lat:
         return qs
 
     lat, lng = _float(params, "lat"), _float(params, "lng")
+    if not -90 <= lat <= 90:
+        raise SearchError({"lat": "La latitude doit être comprise entre -90 et 90."})
+    if not -180 <= lng <= 180:
+        raise SearchError({"lng": "La longitude doit être comprise entre -180 et 180."})
     radius = _float(params, "radius_km") if params.get("radius_km") else None
+    if radius is not None and radius < 0:
+        raise SearchError({"radius_km": "Le rayon doit être positif ou nul."})
     salons = []
     for salon in qs:
         salon.distance_km = haversine_km(lat, lng, salon.latitude, salon.longitude)
