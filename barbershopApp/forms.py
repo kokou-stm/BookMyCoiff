@@ -279,6 +279,11 @@ class ChatMessageForm(forms.ModelForm):
 
 
 class ReviewForm(forms.ModelForm):
+    def __init__(self, *args, booking=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if booking is not None and not booking.professional_id:
+            self.fields.pop("professional_rating", None)
+
     class Meta:
         model = Review
         fields = ["salon_rating", "professional_rating", "comment"]
