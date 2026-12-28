@@ -6,6 +6,7 @@
       {% if user.is_authenticated %}
         {% if user.owned_salons.exists %}<a href="{% url 'my_salons' %}" class="topbar-link">Mes salons</a>{% endif %}
         <a href="{% url 'my_bookings' %}" class="topbar-link">Mes réservations</a>
+        <a href="{% url 'chat_inbox' %}" class="topbar-link">Messagerie</a>
         <form method="post" action="{% url 'logout' %}" class="topbar-logout">
           {% csrf_token %}
           <button type="submit" class="btn btn-ghost">Déconnexion</button>
