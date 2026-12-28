@@ -1,0 +1,29 @@
+{% extends "barbershopApp/base.html" %}
+
+{% block title %}Votre avis — BookMyCoiff{% endblock %}
+
+{% block content %}
+<section class="form-card">
+  <p class="eyebrow">{{ booking.salon.name }}</p>
+  <h1>Votre avis après le rendez-vous</h1>
+  <p class="muted">{{ booking.service_name }} · {{ booking.date|date:"d/m/Y" }}</p>
+  <p>Votre avis aide les autres clients à choisir un salon. Vous pourrez le modifier depuis le détail de cette réservation.</p>
+
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small class="muted">{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<p class="form-errors">{{ error }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Enregistrer mon avis</button>
+      <a class="btn btn-light" href="{% url 'booking_detail' booking.code %}">Annuler</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
