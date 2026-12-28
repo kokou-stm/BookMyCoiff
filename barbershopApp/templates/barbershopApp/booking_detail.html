@@ -62,6 +62,13 @@
     </div>
   {% endif %}
 
+  {% if user.is_authenticated and booking.customer_id == user.id and booking.status == "completed" %}
+    <div class="bk-move">
+      {% if booking.review %}<a class="btn btn-light" href="{% url 'booking_review' booking.code %}">Modifier mon avis</a>
+      {% else %}<a class="btn btn-primary" href="{% url 'booking_review' booking.code %}">Donner mon avis</a>{% endif %}
+    </div>
+  {% endif %}
+
   {% if can_cancel %}
     <div class="bk-move">
       <a class="btn btn-primary" href="{% url 'booking_move' booking.code %}">Changer de jour ou d'heure</a>
