@@ -8,6 +8,7 @@ from .models import (
     CustomerProfile,
     Conversation,
     Message,
+    Review,
     Equipment,
     OpeningHours,
     Professional,
@@ -129,4 +130,12 @@ class MessageAdmin(admin.ModelAdmin):
     list_display = ("conversation", "sender", "created_at")
     search_fields = ("body", "sender__email", "conversation__salon__name")
     raw_id_fields = ("conversation", "sender")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ("booking", "salon_rating", "professional_rating", "created_at")
+    list_filter = ("salon_rating", "professional_rating", "created_at")
+    search_fields = ("booking__code", "booking__salon__name", "comment")
     readonly_fields = ("created_at", "updated_at")

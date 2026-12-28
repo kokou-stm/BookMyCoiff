@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model, password_validation
 from django.contrib.auth.forms import AuthenticationForm
 from django.utils.text import slugify
 
-from .models import CustomerProfile, Message, OpeningHours, Professional, Salon, Service, Weekday
+from .models import CustomerProfile, Message, OpeningHours, Professional, Review, Salon, Service, Weekday
 
 User = get_user_model()
 
@@ -276,3 +276,26 @@ class ChatMessageForm(forms.ModelForm):
     class Meta:
         model = Message
         fields = ["body"]
+
+
+class ReviewForm(forms.ModelForm):
+    def __init__(self, *args, booking=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if booking is not None and not booking.professional_id:
+            self.fields.pop("professional_rating", None)
+
+    class Meta:
+        model = Review
+        fields = ["salon_rating", "professional_rating", "comment"]
+        labels = {
+            "salon_rating": "Note du salon (1 à 5)",
+            "professional_rating": "Note du professionnel (facultatif)",
+            "comment": "Votre commentaire (facultatif)",
+        }
+        widgets = {
+            "salon_rating": forms.Select(choices=[(n, f"{n}/5") for n in range(1, 6)]),
+            "professional_rating": forms.Select(
+                choices=[("", "Non noté")] + [(n, f"{n}/5") for n in range(1, 6)]
+            ),
+            "comment": forms.Textarea(attrs={"rows": 4, "maxlength": 1000}),
+        }

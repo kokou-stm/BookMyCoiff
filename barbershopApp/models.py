@@ -470,3 +470,30 @@ class Booking(TimestampedModel):
     @property
     def is_cancelled(self) -> bool:
         return self.status in (self.Status.CANCELLED_BY_CLIENT, self.Status.CANCELLED_BY_SALON)
+
+
+class Review(TimestampedModel):
+    booking = models.OneToOneField(Booking, on_delete=models.CASCADE, related_name="review")
+    salon_rating = models.PositiveSmallIntegerField(
+        "note du salon", validators=[MinValueValidator(1), MaxValueValidator(5)]
+    )
+    professional_rating = models.PositiveSmallIntegerField(
+        "note du professionnel", null=True, blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
+    comment = models.CharField("commentaire", max_length=1000, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def clean(self):
+        super().clean()
+        if self.booking_id and self.booking.status != Booking.Status.COMPLETED:
+            raise ValidationError({"booking": "Un avis est possible après un rendez-vous marqué « Venu »."})
+        if self.booking_id and self.professional_rating is not None and not self.booking.professional_id:
+            raise ValidationError({
+                "professional_rating": "La réservation ne désigne pas de professionnel à noter."
+            })
+
+    def __str__(self):
+        return f"Avis {self.salon_rating}/5 — {self.booking.code}"

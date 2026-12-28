@@ -41,7 +41,7 @@ from .booking import (
     normalize_code,
     report_late,
 )
-from .forms import BookingContactForm, BookingLookupForm, ChatMessageForm, CustomerSignupForm, OwnerSignupForm, SalonForm
+from .forms import BookingContactForm, BookingLookupForm, ChatMessageForm, CustomerSignupForm, OwnerSignupForm, ReviewForm, SalonForm
 from .models import (
     AvailabilityOverride,
     Booking,
@@ -52,6 +52,7 @@ from .models import (
     Salon,
     SalonPhoto,
     Message,
+    Review,
     Service,
     WorkingHours,
 )
@@ -726,3 +727,28 @@ def chat_detail(request, pk):
         "other_label": other_label,
         "form": form,
     })
+
+
+@login_required
+def booking_review(request, code):
+    code = normalize_code(code)
+    booking = get_object_or_404(
+        Booking.objects.select_related("salon", "professional", "customer"),
+        code=code,
+        customer=request.user,
+        status=Booking.Status.COMPLETED,
+    )
+    review = Review.objects.filter(booking=booking).first()
+    if request.method == "POST" and review is None:
+        review = Review(booking=booking)
+    form = ReviewForm(request.POST or None, instance=review, booking=booking)
+    if request.method == "POST" and form.is_valid():
+        saved_review = form.save(commit=False)
+        saved_review.booking = booking
+        if not booking.professional_id:
+            saved_review.professional_rating = None
+        saved_review.full_clean()
+        saved_review.save()
+        messages.success(request, "Votre avis a été enregistré.")
+        return redirect("booking_detail", code=booking.code)
+    return render(request, "barbershopApp/booking_review.html", {"booking": booking, "form": form})
