@@ -29,3 +29,6 @@
 .chat-row-meta { display: flex; align-items: center; gap: 10px; }
 .chat-unread { padding: 4px 9px; border-radius: 999px; color: #fff; background: #7c2d12; font-size: .78rem; font-weight: 700; white-space: nowrap; }
 @media (max-width: 520px) { .chat-row-meta { align-items: flex-start; flex-direction: column; gap: 4px; } }
+
+.topbar-messages { display: inline-flex; align-items: center; gap: 6px; }
+.topbar-unread { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; color: #fff; background: #7c2d12; font-size: .75rem; font-weight: 750; line-height: 1; }
