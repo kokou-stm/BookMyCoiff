@@ -62,7 +62,10 @@ def available_times(salon, service, day, professional=None, now=None, ignore=Non
     if day < today or day > today + timedelta(days=DAYS_AHEAD):
         return {}
 
-    pros = [professional] if professional else bookable_professionals(salon, service)
+    bookable = bookable_professionals(salon, service)
+    pros = bookable if professional is None else [p for p in bookable if p.pk == professional.pk]
+    if not pros:
+        return {}
     day_qs = _confirmed(salon.bookings.filter(date=day))
     if ignore is not None:
         day_qs = day_qs.exclude(pk=ignore.pk)
