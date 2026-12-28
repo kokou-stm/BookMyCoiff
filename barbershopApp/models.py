@@ -396,6 +396,7 @@ class Message(TimestampedModel):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sent_chat_messages"
     )
     body = models.TextField("message", max_length=2000)
+    read_at = models.DateTimeField("lu le", null=True, blank=True)
 
     class Meta:
         ordering = ["created_at", "pk"]
