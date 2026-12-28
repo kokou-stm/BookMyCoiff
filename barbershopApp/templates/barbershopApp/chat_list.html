@@ -20,7 +20,7 @@
           <div class="chat-row-title">
             <strong>{{ conversation.other_label }}</strong>
             <span class="chat-row-meta">
-              {% if conversation.unread_count %}<span class="chat-unread" aria-label="{{ conversation.unread_count }} nouveau{{ conversation.unread_count|pluralize }} message{{ conversation.unread_count|pluralize }}"> {{ conversation.unread_count }} nouveau{{ conversation.unread_count|pluralize }}</span>{% endif %}
+              {% if conversation.unread_count %}<span class="chat-unread" aria-label="{{ conversation.unread_count }} message(s) non lu(s)">{{ conversation.unread_count }} message{% if conversation.unread_count != 1 %}s{% endif %} non lu{% if conversation.unread_count != 1 %}s{% endif %}</span>{% endif %}
               <span class="muted">{{ conversation.updated_at|date:"d/m/Y à H:i" }}</span>
             </span>
           </div>
