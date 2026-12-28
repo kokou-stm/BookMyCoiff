@@ -490,6 +490,10 @@ class Review(TimestampedModel):
         super().clean()
         if self.booking_id and self.booking.status != Booking.Status.COMPLETED:
             raise ValidationError({"booking": "Un avis est possible après un rendez-vous marqué « Venu »."})
+        if self.booking_id and self.professional_rating is not None and not self.booking.professional_id:
+            raise ValidationError({
+                "professional_rating": "La réservation ne désigne pas de professionnel à noter."
+            })
 
     def __str__(self):
         return f"Avis {self.salon_rating}/5 — {self.booking.code}"
