@@ -173,9 +173,11 @@ class SalonListSerializer(serializers.ModelSerializer):
         return round(distance, 2) if distance is not None else None
 
     def _review_summary(self, salon):
-        return salon.bookings.filter(review__isnull=False).aggregate(
-            average=Avg("review__salon_rating"), count=Count("review__pk")
-        )
+        if not hasattr(salon, "_customer_review_summary"):
+            salon._customer_review_summary = salon.bookings.filter(review__isnull=False).aggregate(
+                average=Avg("review__salon_rating"), count=Count("review__pk")
+            )
+        return salon._customer_review_summary
 
     def get_customer_rating_average(self, salon):
         average = self._review_summary(salon)["average"]
