@@ -6,6 +6,8 @@ from .models import (
     AvailabilityOverride,
     Booking,
     CustomerProfile,
+    Conversation,
+    Message,
     Equipment,
     OpeningHours,
     Professional,
@@ -112,3 +114,19 @@ class CustomerProfileAdmin(admin.ModelAdmin):
     list_display = ("user", "phone", "created_at")
     search_fields = ("user__email", "user__first_name", "user__last_name", "phone")
     raw_id_fields = ("user",)
+
+
+
+@admin.register(Conversation)
+class ConversationAdmin(admin.ModelAdmin):
+    list_display = ("salon", "customer", "created_at", "updated_at")
+    search_fields = ("salon__name", "customer__email", "customer__username")
+    raw_id_fields = ("salon", "customer")
+
+
+@admin.register(Message)
+class MessageAdmin(admin.ModelAdmin):
+    list_display = ("conversation", "sender", "created_at")
+    search_fields = ("body", "sender__email", "conversation__salon__name")
+    raw_id_fields = ("conversation", "sender")
+    readonly_fields = ("created_at", "updated_at")
