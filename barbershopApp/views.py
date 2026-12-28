@@ -741,10 +741,12 @@ def booking_review(request, code):
     review = Review.objects.filter(booking=booking).first()
     if request.method == "POST" and review is None:
         review = Review(booking=booking)
-    form = ReviewForm(request.POST or None, instance=review)
+    form = ReviewForm(request.POST or None, instance=review, booking=booking)
     if request.method == "POST" and form.is_valid():
         saved_review = form.save(commit=False)
         saved_review.booking = booking
+        if not booking.professional_id:
+            saved_review.professional_rating = None
         saved_review.full_clean()
         saved_review.save()
         messages.success(request, "Votre avis a été enregistré.")
