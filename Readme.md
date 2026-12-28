@@ -98,15 +98,6 @@ Cette section présente les fonctions visées par le produit; elles ne sont pas 
 - **Déploiement** : Azure App Service, avec GitHub Actions
 - **E-mails** : backend SMTP en production; sortie console en développement
 
-## Prérequis
- 
-- Python 3.11+
-- pip + virtualenv
-- PostgreSQL (recommandé)
-- Redis (pour Celery)
-- Git
----
- 
 ## Installation
 
 ### Prérequis
