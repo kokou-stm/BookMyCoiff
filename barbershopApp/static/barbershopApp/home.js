@@ -177,6 +177,9 @@
       h("h2", { id: "modal-title" }, s.name),
       h("div", { class: "m-head-meta" },
         stars(s.base_rating),
+        h("span", null, s.customer_review_count
+          ? `Avis clients : ${s.customer_rating_average}/5 (${s.customer_review_count})`
+          : "Aucun avis client"),
         h("span", null, `${s.address} · ${s.city}`),
         h("span", { class: s.is_accepting_bookings ? "status" : "status off" },
           s.is_accepting_bookings ? "Accepte les réservations" : "Fermé pour le moment"),
