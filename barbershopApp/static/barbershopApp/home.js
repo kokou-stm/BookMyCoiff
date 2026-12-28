@@ -185,6 +185,7 @@
       s.description && h("p", { class: "m-desc" }, s.description),
       h("div", { class: "m-actions" },
         canBook && s.is_accepting_bookings && h("a", { class: "btn btn-primary", href: bookingUrl(s.slug) }, "Réserver en ligne"),
+        canBook && h("a", { class: "btn btn-light", href: `/salons/${encodeURIComponent(s.slug)}/messagerie/` }, "Écrire au salon"),
         h("a", { class: canBook && s.is_accepting_bookings ? "btn btn-light" : "btn btn-primary", href: `tel:${s.phone}` }, "Appeler le salon"),
         phoneDigits && h("a", { class: "btn btn-light", href: `https://wa.me/${phoneDigits}`, target: "_blank", rel: "noopener" }, "WhatsApp"),
         h("a", {
