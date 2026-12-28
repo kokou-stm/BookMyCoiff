@@ -145,7 +145,7 @@
             <div class="card-title-row">
               <h3>{{ salon.name }}</h3>
               {% if salon.base_rating is not None %}
-                <span class="rating" title="Note {{ salon.base_rating }}/5">
+                <span class="rating" title="Note de base : {{ salon.base_rating }}/5">
                   <span class="stars" style="--pct: {% widthratio salon.base_rating 5 100 %}%"></span>
                   {{ salon.base_rating }}
                 </span>
@@ -154,6 +154,9 @@
               {% endif %}
             </div>
             <p class="muted">{{ salon.address }} · {{ salon.city }}</p>
+            {% if salon.customer_review_count %}
+              <p class="card-meta">Avis clients : <strong>{{ salon.customer_rating_average|floatformat:1 }}/5</strong> ({{ salon.customer_review_count }})</p>
+            {% endif %}
             <p class="card-meta">
               {% if located %}<span>{{ salon.distance_km|floatformat:1 }} km</span>{% endif %}
               {% if salon.min_price is not None %}<span>À partir de <strong>{{ salon.min_price|floatformat:0 }} {{ currency }}</strong></span>{% endif %}
