@@ -10,51 +10,47 @@ BookMyCoiff est une plateforme web développée avec Django qui connecte les cli
  
 BookMyCoiff répond aux besoins des clients (trouver le bon salon rapidement, réserver sans attente, gagner en confiance) et des prestataires (visibilité, gestion du temps et de la capacité, relation client et monétisation).
  
-La plateforme propose :
-- Recherche géolocalisée de salons
-- Réservation de créneaux avec un professionnel spécifique
-- Système de notation et d'avis
-- Programme de fidélité et de parrainage
-- Espace boutique pour produits de coiffure
-- Interface complète pour les prestataires (salons et indépendants)
+La vision produit couvre la recherche et la réservation auprès de salons, ainsi que des fonctions de fidélisation, de messagerie et de vente. Les fonctions déjà disponibles et celles qui restent à construire sont distinguées ci-dessous.
+
 ---
 
-## Etapes ( Faits & Pas encore fait)
+## État d’avancement
 
-### Côté client
+### Côté client — disponible
 
-- Recherche de salons : filtres, salons autour de moi, fiche du salon en fenêtre, lien partageable.
-- Réservation sans compte : choix de la prestation, du coiffeur, du jour et de l'heure.
-- Code de réservation avec QR code.
-- Retrouver sa réservation avec le code et le téléphone.
-- Annuler sa réservation.
-- Déplacer sa réservation (même code).
+- Recherche et consultation des salons publiés, avec filtres et fiche détaillée.
+- Réservation sans compte : prestation, professionnel, date et heure.
+- Code de réservation et QR code.
+- Consultation, annulation et déplacement d’une réservation.
+- Création de compte client et accès à ses réservations.
+- Signalement d’un retard.
+- Notifications par e-mail pour les événements de réservation et rappel la veille. L’envoi en production dépend de la configuration SMTP.
 
+### Côté salon — disponible
 
-### Côté profesionnels
+- Inscription du salon et connexion du gérant.
+- Gestion des réservations, prestations, professionnels, horaires et absences.
+- Mise à jour de la fiche du salon.
+- Changement et réinitialisation du mot de passe.
 
-- Inscription du salon : formulaire en étapes, carte, horaires, photo.
-- Connexion par e-mail ou identifiant, changement de mot de passe.
-- Espace gérant :
-  - rendez-vous du jour, à marquer « Venu », « Absent » ou annulés ;
-  - prestations : prix, durée, marge ;
-  - équipe, avec des horaires propres à chaque coiffeur ;
-  - horaires du salon, absences et fermetures ;
-  - fiche du salon et pause des réservations.
-- Mot de passe oublié en ligne.
+### À construire
 
-### Pas encore fait
+- Messagerie simple entre client et salon.
+- Avis et notes.
+- Fidélité et parrainage.
+- Paiement en ligne, boutique et gestion des commandes.
+- Services à domicile et parcours de validation des prestataires indépendants.
 
-- Signaler un retard.
-- Notifications de confirmation et de rappel.
-- Comptes clients.
-- Paiement.
-- Messagerie, avis, fidélité, coiffure à domicile, boutique.
+Les fonctions disponibles sont décrites d’après le code et les routes présentes dans le dépôt. La configuration de production et les services externes peuvent conditionner leur fonctionnement.
 
 ## Docs
-Documentation word( en Brouillon) [Lien vers le doc](https://docs.google.com/document/d/1vaJXxq72N8pdWMHnOw1gvr8BpvN97334knPUoGiQbbg/edit?tab=t.0)
+Documentation Word (brouillon) : [lien vers le document](https://docs.google.com/document/d/1vaJXxq72N8pdWMHnOw1gvr8BpvN97334knPUoGiQbbg/edit?tab=t.0).
 
-## Fonctionnalités principales
+La validation manuelle du pilote est décrite dans [la grille MVP bêta de Dakar](docs/validation-pilote-dakar.md).
+
+## Vision fonctionnelle à terme
+ 
+Cette section présente les fonctions visées par le produit; elles ne sont pas toutes implémentées.
  
 ### Côté Client
 - Recherche de salons proches avec géolocalisation, distance et notes (note de base + avis clients)
@@ -94,106 +90,62 @@ Documentation word( en Brouillon) [Lien vers le doc](https://docs.google.com/doc
 ---
  
 ## Technologies utilisées
- 
-- **Backend** : Django 5.x
-- **Base de données** : PostgreSQL (recommandé) / SQLite (développement)
-- **Frontend** : HTML5, CSS3, Bootstrap 5 / Tailwind CSS
-- **Cartographie** : Leaflet ou Google Maps API
-- **Paiement** : Stripe / Mobile Money (selon marché)
-- **Autres** :
-  - Django REST Framework (API)
-  - Celery + Redis (tâches asynchrones : notifications, rappels)
-  - Pillow (images)
-  - django-allauth (authentification)
-  - Channels (chat en temps réel – optionnel)
----
- 
-## Prérequis
- 
-- Python 3.11+
-- pip + virtualenv
-- PostgreSQL (recommandé)
-- Redis (pour Celery)
-- Git
----
- 
+
+- **Backend** : Django 6.1.3
+- **Base de données** : SQLite en développement; PostgreSQL en production
+- **Interface** : templates Django, HTML, CSS et JavaScript
+- **API** : Django REST Framework
+- **Images** : Pillow
+- **QR codes** : Segno
+- **Déploiement** : Azure App Service, avec GitHub Actions
+- **E-mails** : backend SMTP en production; sortie console en développement
+
 ## Installation
- 
-1. **Cloner le dépôt**
+
+### Prérequis
+
+- Python 3.11 ou version compatible avec les dépendances du projet
+- pip et Git
+
+### Lancer en développement
+
+Le projet utilise SQLite par défaut en développement. Aucune copie de `.env.example` n’est nécessaire : ce fichier n’est pas présent dans le dépôt.
+
 ```bash
-   git clone https://github.com/votre-utilisateur/bookmycoiff.git
-   cd bookmycoiff
+git clone https://github.com/kokou-stm/BookMyCoiff.git
+cd BookMyCoiff
+python -m venv .venv
+
+# Windows
+.venv\Scripts\activate
+
+# macOS / Linux
+source .venv/bin/activate
+
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
 ```
- 
-2. **Créer et activer l'environnement virtuel**
-```bash
-   python -m venv venv
-   # Windows
-   venv\Scripts\activate
-   # macOS / Linux
-   source venv/bin/activate
-```
- 
-3. **Installer les dépendances**
-```bash
-   pip install -r requirements.txt
-```
- 
-4. **Configurer les variables d'environnement**
-```bash
-   cp .env.example .env
-```
-   Renseignez au minimum :
-   - `SECRET_KEY`
-   - `DEBUG`
-   - `DATABASE_URL`
-   - Clés API (Maps, Stripe, etc.)
-5. **Appliquer les migrations**
-```bash
-   python manage.py migrate
-```
- 
-6. **Créer un superutilisateur**
-```bash
-   python manage.py createsuperuser
-```
- 
-7. **Lancer le serveur**
-```bash
-   python manage.py runserver
-```
- 
-Accès :
-- Site : http://127.0.0.1:8000
-- Admin : http://127.0.0.1:8000/admin
----
- 
-## Structure du projet (proposée)
- 
+
+Le site est accessible à l’adresse http://127.0.0.1:8000 et l’administration à http://127.0.0.1:8000/admin.
+
+En production, définir les variables d’environnement requises, notamment `DJANGO_SECRET_KEY` et `DATABASE_URL`. Les étapes de déploiement Azure et les autres paramètres sont détaillés dans [DEPLOY.md](DEPLOY.md).
+
+## Structure du projet
+
 ```text
-bookmycoiff/
+BookMyCoiff/
+├── barbershopApp/       # modèles, vues, formulaires et logique métier
+│   ├── migrations/      # migrations de base de données
+│   ├── templates/       # pages HTML et e-mails
+│   └── static/          # CSS, JavaScript et images
+├── barbershopProject/   # paramètres et routes Django
+├── .github/workflows/   # déploiement Azure et rappels
 ├── manage.py
-├── requirements.txt
-├── .env.example
-├── README.md
-├── config/                     # Settings, urls, wsgi/asgi
-├── apps/
-│   ├── accounts/               # Utilisateurs (clients, pros, admin)
-│   ├── salons/                 # Salons, professionnels, équipements
-│   ├── services/               # Catalogue de services + durées
-│   ├── bookings/               # Réservations + créneaux
-│   ├── reviews/                # Avis et notations
-│   ├── loyalty/                # Points de fidélité + parrainage
-│   ├── shop/                   # Boutique produits
-│   ├── notifications/          # Notifications & promotions
-│   └── core/                   # Pages statiques, utils
-├── templates/
-├── static/
-└── media/
+└── requirements.txt
 ```
- 
----
- 
+
 ## Contribution
  
 Les contributions sont les bienvenues !
@@ -223,23 +175,23 @@ Utilisez les Issues GitHub en précisant :
 - Environnement (OS, version Python/Django)
 ---
  
-## Roadmap (premières versions)
- 
-### Version 1 (MVP)
-- Recherche de salons + géolocalisation
-- Fiches salons
-- Réservation de créneaux
-- Gestion des horaires côté prestataire
-- Système d'avis basique
-### Versions suivantes
-- Programme de fidélité & parrainage
-- Boutique produits
-- Chat interne
-- Services à domicile
-- Gestion des indépendants
+## Roadmap
+
+### MVP bêta — parcours principal
+
+- Recherche et fiche salon
+- Réservation, consultation, annulation et déplacement
+- Espace gérant et gestion des disponibilités
+- Comptes clients et notifications de réservation
+- Messagerie simple client ↔ salon
+
+### Après le pilote
+
+- Avis et notes
+- Fidélité et parrainage
 - Paiements et commissions
----
- 
+- Services à domicile, prestataires indépendants et boutique
+
 ## Licence
  
 Ce projet est sous licence MIT. Voir le fichier `LICENSE`.
