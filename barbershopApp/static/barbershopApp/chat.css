@@ -1,0 +1,27 @@
+.chat-page { max-width: 760px; margin: 0 auto; padding: 28px 0 56px; }
+.chat-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin: 12px 0 24px; }
+.chat-heading h1 { margin: 4px 0; font-size: clamp(1.6rem, 4vw, 2.25rem); }
+.chat-heading .eyebrow { margin: 0; color: var(--accent, #c2410c); font-weight: 700; }
+.chat-list { display: grid; gap: 10px; }
+.chat-row { display: block; padding: 16px; border: 1px solid var(--line, #e5e7eb); border-radius: 14px; color: inherit; text-decoration: none; background: var(--surface, #fff); }
+.chat-row:hover, .chat-row:focus-visible { border-color: var(--accent, #c2410c); }
+.chat-row-title { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; }
+.chat-preview { margin: 8px 0 0; overflow-wrap: anywhere; }
+.chat-empty { padding: 32px 20px; border: 1px dashed var(--line, #d1d5db); border-radius: 16px; text-align: center; }
+.chat-back { display: inline-block; margin-bottom: 8px; }
+.chat-thread { min-height: 180px; max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid var(--line, #e5e7eb); border-radius: 16px; background: var(--surface, #fff); }
+.chat-bubble { align-self: flex-start; max-width: min(80%, 560px); padding: 12px 14px; border-radius: 14px 14px 14px 4px; background: #f1f2f4; overflow-wrap: anywhere; }
+.chat-bubble p { margin: 0 0 6px; white-space: pre-wrap; }
+.chat-bubble time { font-size: .78rem; }
+.chat-bubble-mine { align-self: flex-end; color: #fff; background: #7c2d12; border-radius: 14px 14px 4px 14px; }
+.chat-bubble-mine .muted { color: rgba(255,255,255,.78); }
+.chat-compose { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px; margin-top: 14px; }
+.chat-textarea { width: 100%; min-height: 54px; max-height: 180px; padding: 12px; resize: vertical; border: 1px solid var(--line, #d1d5db); border-radius: 12px; font: inherit; }
+.chat-textarea:focus { outline: 2px solid #c2410c; outline-offset: 1px; }
+.chat-empty-note { margin: auto; text-align: center; }
+@media (max-width: 520px) {
+  .chat-row-title { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .chat-bubble { max-width: 92%; }
+  .chat-compose { grid-template-columns: 1fr; }
+  .chat-compose .btn { justify-self: end; }
+}
