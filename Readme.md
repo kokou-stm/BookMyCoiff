@@ -44,7 +44,9 @@ La vision produit couvre la recherche et la réservation auprès de salons, ains
 Les fonctions disponibles sont décrites d’après le code et les routes présentes dans le dépôt. La configuration de production et les services externes peuvent conditionner leur fonctionnement.
 
 ## Docs
-Documentation word( en Brouillon) [Lien vers le doc](https://docs.google.com/document/d/1vaJXxq72N8pdWMHnOw1gvr8BpvN97334knPUoGiQbbg/edit?tab=t.0)
+Documentation Word (brouillon) : [lien vers le document](https://docs.google.com/document/d/1vaJXxq72N8pdWMHnOw1gvr8BpvN97334knPUoGiQbbg/edit?tab=t.0).
+
+La validation manuelle du pilote est décrite dans [la grille MVP bêta de Dakar](docs/validation-pilote-dakar.md).
 
 ## Vision fonctionnelle à terme
  
