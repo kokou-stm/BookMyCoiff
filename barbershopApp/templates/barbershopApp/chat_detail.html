@@ -1,0 +1,36 @@
+{% extends "barbershopApp/base.html" %}
+{% load static %}
+
+{% block title %}Conversation avec {{ other_label }} — BookMyCoiff{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'barbershopApp/chat.css' %}">{% endblock %}
+
+{% block content %}
+<section class="chat-page">
+  <a class="link chat-back" href="{% url 'chat_inbox' %}">← Retour à la messagerie</a>
+  <div class="chat-heading">
+    <div>
+      <p class="eyebrow">{{ conversation.salon.name }}</p>
+      <h1>{{ other_label }}</h1>
+      <p class="muted">Conversation directe avec le salon. N’envoyez pas d’informations sensibles.</p>
+    </div>
+  </div>
+
+  <div class="chat-thread" aria-live="polite">
+    {% for message in conversation.messages.all %}
+      <article class="chat-bubble{% if message.sender_id == request.user.id %} chat-bubble-mine{% endif %}">
+        <p>{{ message.body|linebreaksbr }}</p>
+        <time class="muted" datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:"d/m/Y à H:i" }}</time>
+      </article>
+    {% empty %}
+      <p class="muted chat-empty-note">Commencez la conversation en envoyant un message.</p>
+    {% endfor %}
+  </div>
+
+  <form method="post" class="chat-compose">
+    {% csrf_token %}
+    {% if form.body.errors %}<div class="form-errors">{{ form.body.errors }}</div>{% endif %}
+    {{ form.body }}
+    <button class="btn btn-primary" type="submit">Envoyer</button>
+  </form>
+</section>
+{% endblock %}
