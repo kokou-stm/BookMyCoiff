@@ -53,9 +53,12 @@ def search_salons(params):
         qs = qs.filter(is_accepting_bookings=True)
     if min_rating := params.get("min_rating"):
         try:
-            qs = qs.filter(base_rating__gte=float(min_rating))
-        except ValueError:
+            min_rating_value = float(min_rating)
+        except (TypeError, ValueError):
             raise SearchError({"min_rating": "Nombre attendu."})
+        if not math.isfinite(min_rating_value) or not 0 <= min_rating_value <= 5:
+            raise SearchError({"min_rating": "La note minimale doit être comprise entre 0 et 5."})
+        qs = qs.filter(base_rating__gte=min_rating_value)
     if category := params.get("service_category"):
         qs = qs.filter(
             id__in=Service.objects.filter(category=category, is_active=True).values("salon_id")
