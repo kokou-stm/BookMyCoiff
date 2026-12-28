@@ -738,7 +738,9 @@ def booking_review(request, code):
         customer=request.user,
         status=Booking.Status.COMPLETED,
     )
-    review, _ = Review.objects.get_or_create(booking=booking, defaults={"salon_rating": 5})
+    review = Review.objects.filter(booking=booking).first()
+    if request.method == "POST" and review is None:
+        review = Review(booking=booking)
     form = ReviewForm(request.POST or None, instance=review)
     if request.method == "POST" and form.is_valid():
         saved_review = form.save(commit=False)
