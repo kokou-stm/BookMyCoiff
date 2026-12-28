@@ -174,9 +174,15 @@ class SalonListSerializer(serializers.ModelSerializer):
 
     def _review_summary(self, salon):
         if not hasattr(salon, "_customer_review_summary"):
-            salon._customer_review_summary = salon.bookings.filter(review__isnull=False).aggregate(
-                average=Avg("review__salon_rating"), count=Count("review__pk")
-            )
+            if hasattr(salon, "customer_review_count") and hasattr(salon, "customer_rating_average"):
+                salon._customer_review_summary = {
+                    "average": salon.customer_rating_average,
+                    "count": salon.customer_review_count,
+                }
+            else:
+                salon._customer_review_summary = salon.bookings.filter(review__isnull=False).aggregate(
+                    average=Avg("review__salon_rating"), count=Count("review__pk")
+                )
         return salon._customer_review_summary
 
     def get_customer_rating_average(self, salon):
