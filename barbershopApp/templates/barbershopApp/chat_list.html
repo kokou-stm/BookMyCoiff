@@ -1,0 +1,42 @@
+{% extends "barbershopApp/base.html" %}
+{% load static %}
+
+{% block title %}Messagerie — BookMyCoiff{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'barbershopApp/chat.css' %}">{% endblock %}
+
+{% block content %}
+<section class="chat-page">
+  <div class="chat-heading">
+    <div>
+      <p class="eyebrow">BookMyCoiff</p>
+      <h1>Messagerie</h1>
+      <p class="muted">Échangez avec les salons ou les clients de vos salons.</p>
+    </div>
+  </div>
+  {% if conversations %}
+    <div class="chat-list">
+      {% for conversation in conversations %}
+        <a class="chat-row" href="{% url 'chat_detail' conversation.pk %}">
+          <div class="chat-row-title">
+            <strong>{{ conversation.other_label }}</strong>
+            <span class="muted">{{ conversation.updated_at|date:"d/m/Y à H:i" }}</span>
+          </div>
+          {% with last_message=conversation.messages.last %}
+            {% if last_message %}
+              <p class="muted chat-preview">{{ last_message.body|truncatechars:120 }}</p>
+            {% else %}
+              <p class="muted chat-preview">Aucun message pour le moment.</p>
+            {% endif %}
+          {% endwith %}
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="chat-empty">
+      <h2>Aucune conversation</h2>
+      <p class="muted">Ouvrez la fiche d’un salon pour lui écrire.</p>
+      <a class="btn btn-primary" href="{% url 'home' %}">Découvrir les salons</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
