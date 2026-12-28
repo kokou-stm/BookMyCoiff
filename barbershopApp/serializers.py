@@ -7,6 +7,7 @@ from .models import (
     Equipment,
     OpeningHours,
     Professional,
+    Review,
     Salon,
     SalonPhoto,
     Service,
@@ -193,8 +194,15 @@ class SalonListSerializer(serializers.ModelSerializer):
         return self._review_summary(salon)["count"]
 
 
+class PublicReviewSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Review
+        fields = ["salon_rating", "professional_rating", "comment", "created_at"]
+
+
 class SalonDetailSerializer(SalonListSerializer):
 
+    reviews = serializers.SerializerMethodField()
     photos = serializers.SerializerMethodField()
     services = serializers.SerializerMethodField()
     equipment = serializers.SerializerMethodField()
@@ -204,7 +212,7 @@ class SalonDetailSerializer(SalonListSerializer):
     class Meta(SalonListSerializer.Meta):
         fields = SalonListSerializer.Meta.fields + [
             "description", "phone", "whatsapp", "email", "workstation_count",
-            "photos", "services", "equipment", "professionals", "opening_hours",
+            "photos", "services", "equipment", "professionals", "opening_hours", "reviews",
         ]
 
     def _many(self, serializer_class, items, exclude=("salon",)):
@@ -227,6 +235,10 @@ class SalonDetailSerializer(SalonListSerializer):
 
     def get_opening_hours(self, salon):
         return self._many(OpeningHoursSerializer, salon.opening_hours.all())
+
+    def get_reviews(self, salon):
+        reviews = Review.objects.filter(booking__salon=salon).exclude(comment="").order_by("-created_at")[:5]
+        return PublicReviewSerializer(reviews, many=True).data
 
 
 class WorkingHoursSerializer(ModelCleanMixin, serializers.ModelSerializer):
