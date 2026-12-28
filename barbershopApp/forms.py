@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model, password_validation
 from django.contrib.auth.forms import AuthenticationForm
 from django.utils.text import slugify
 
-from .models import CustomerProfile, OpeningHours, Professional, Salon, Service, Weekday
+from .models import CustomerProfile, Message, OpeningHours, Professional, Salon, Service, Weekday
 
 User = get_user_model()
 
@@ -259,3 +259,20 @@ class BookingLookupForm(forms.Form):
 
     def clean_phone(self):
         return _clean_phone(self.cleaned_data["phone"])
+
+
+
+class ChatMessageForm(forms.ModelForm):
+    body = forms.CharField(
+        label="Votre message",
+        max_length=2000,
+        widget=forms.Textarea(attrs={
+            "rows": 3,
+            "placeholder": "Écrivez votre message au salon…",
+            "class": "chat-textarea",
+        }),
+    )
+
+    class Meta:
+        model = Message
+        fields = ["body"]
