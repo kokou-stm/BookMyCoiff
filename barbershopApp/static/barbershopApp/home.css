@@ -343,3 +343,11 @@ h1, h2, h3, p { margin: 0; }
   .gallery img { height: 200px; }
   .modal { width: 100%; max-height: 100dvh; border-radius: 0; margin: 0; height: 100dvh; max-width: 100%; }
 }
+
+
+.review-list { display: grid; gap: 10px; }
+.review-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.review-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.review-card p { margin: 8px 0 0; overflow-wrap: anywhere; }
+.review-card time { margin-left: auto; font-size: .82rem; }
+@media (max-width: 520px) { .review-card time { margin-left: 0; } }
