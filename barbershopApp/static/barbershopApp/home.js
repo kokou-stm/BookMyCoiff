@@ -232,6 +232,20 @@
       ))
     );
 
+    const reviews = s.reviews && s.reviews.length > 0 && h("div", { class: "m-section" },
+      h("h3", null, "Avis clients récents"),
+      h("div", { class: "review-list" }, s.reviews.map((review) =>
+        h("article", { class: "review-card" },
+          h("div", { class: "review-card-head" },
+            h("span", { class: "rating" }, h("span", { class: "stars", style: `--pct:${Number(review.salon_rating) / 5 * 100}%` }), `${review.salon_rating}/5`),
+            review.professional_rating && h("span", { class: "muted" }, `Note professionnel : ${review.professional_rating}/5`),
+            h("time", { class: "muted", datetime: review.created_at }, new Date(review.created_at).toLocaleDateString("fr-FR"))
+          ),
+          h("p", null, review.comment)
+        )
+      ))
+    );
+
     const equipment = s.equipment.length > 0 && h("div", { class: "m-section" },
       h("h3", null, "Équipements"),
       h("div", { class: "tags" }, s.equipment.map((e) => h("span", { class: "tag", title: e.description || null }, e.name)))
@@ -253,7 +267,7 @@
       }))
     );
 
-    return h("div", null, gallery, head, services, pros, works, equipment, hours);
+    return h("div", null, gallery, head, services, pros, reviews, works, equipment, hours);
   }
 
   async function loadAvailability(professionals) {
