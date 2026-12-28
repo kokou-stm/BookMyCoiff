@@ -1,4 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Avg, Count
 from rest_framework import serializers
 
 from .models import (
@@ -149,13 +150,15 @@ class SalonListSerializer(serializers.ModelSerializer):
 
     cover_photo = serializers.SerializerMethodField()
     distance_km = serializers.SerializerMethodField()
+    customer_rating_average = serializers.SerializerMethodField()
+    customer_review_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Salon
         fields = [
             "id", "name", "slug", "address", "city", "latitude", "longitude",
             "base_rating", "offers_home_service", "is_accepting_bookings",
-            "cover_photo", "distance_km",
+            "cover_photo", "distance_km", "customer_rating_average", "customer_review_count",
         ]
 
     def get_cover_photo(self, salon):
@@ -168,6 +171,18 @@ class SalonListSerializer(serializers.ModelSerializer):
     def get_distance_km(self, salon):
         distance = getattr(salon, "distance_km", None)
         return round(distance, 2) if distance is not None else None
+
+    def _review_summary(self, salon):
+        return salon.bookings.filter(review__isnull=False).aggregate(
+            average=Avg("review__salon_rating"), count=Count("review__pk")
+        )
+
+    def get_customer_rating_average(self, salon):
+        average = self._review_summary(salon)["average"]
+        return round(float(average), 1) if average is not None else None
+
+    def get_customer_review_count(self, salon):
+        return self._review_summary(salon)["count"]
 
 
 class SalonDetailSerializer(SalonListSerializer):
