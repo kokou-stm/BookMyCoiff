@@ -374,6 +374,37 @@ class CustomerProfile(TimestampedModel):
         return f"{self.user.get_full_name() or self.user.username} — {self.phone}"
 
 
+class Conversation(TimestampedModel):
+    salon = models.ForeignKey(Salon, on_delete=models.CASCADE, related_name="conversations")
+    customer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="chat_conversations"
+    )
+
+    class Meta:
+        ordering = ["-updated_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["salon", "customer"], name="unique_salon_customer_conversation"),
+        ]
+
+    def __str__(self):
+        return f"Conversation — {self.salon} — {self.customer}"
+
+
+class Message(TimestampedModel):
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="messages")
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sent_chat_messages"
+    )
+    body = models.TextField("message", max_length=2000)
+    read_at = models.DateTimeField("lu le", null=True, blank=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return f"Message #{self.pk} — {self.conversation}"
+ 
+
 class Booking(TimestampedModel):
     class Status(models.TextChoices):
         CONFIRMED = "confirmed", "Confirmée"

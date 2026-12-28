@@ -5,7 +5,10 @@
     <nav class="topbar-side topbar-nav">
       {% if user.is_authenticated %}
         {% if user.owned_salons.exists %}<a href="{% url 'my_salons' %}" class="topbar-link">Mes salons</a>{% endif %}
-        <a href="{% url 'my_bookings' %}" class="topbar-link">Mes réservations</a>
+        {% if user.customer %}<a href="{% url 'my_bookings' %}" class="topbar-link">Mes réservations</a>{% endif %}
+        {% if user.customer or user.owned_salons.exists %}
+          <a href="{% url 'chat_inbox' %}" class="topbar-link topbar-messages">Messagerie{% if chat_unread_count %}<span class="topbar-unread" aria-label="{{ chat_unread_count }} message(s) non lu(s)">{{ chat_unread_count }}</span>{% endif %}</a>
+        {% endif %}
         <form method="post" action="{% url 'logout' %}" class="topbar-logout">
           {% csrf_token %}
           <button type="submit" class="btn btn-ghost">Déconnexion</button>
