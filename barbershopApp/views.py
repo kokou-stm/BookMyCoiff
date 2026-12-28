@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Prefetch, Q
+from django.db.models import Count, Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
@@ -671,7 +671,12 @@ def cron_reminders(request):
 def chat_inbox(request):
     conversations = Conversation.objects.filter(
         Q(customer=request.user) | Q(salon__owner=request.user)
-    ).select_related("salon", "customer")
+    ).select_related("salon", "customer").annotate(
+        unread_count=Count(
+            "messages",
+            filter=Q(messages__read_at__isnull=True) & ~Q(messages__sender=request.user),
+        )
+    )
     for conversation in conversations:
         conversation.other_label = (
             conversation.salon.name
@@ -702,6 +707,7 @@ def chat_detail(request, pk):
         ),
         pk=pk,
     )
+    conversation.messages.exclude(sender=request.user).filter(read_at__isnull=True).update(read_at=timezone.now())
     other_label = (
         conversation.salon.name
         if conversation.salon.owner_id != request.user.id
