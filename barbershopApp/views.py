@@ -41,15 +41,17 @@ from .booking import (
     normalize_code,
     report_late,
 )
-from .forms import BookingContactForm, BookingLookupForm, CustomerSignupForm, OwnerSignupForm, SalonForm
+from .forms import BookingContactForm, BookingLookupForm, ChatMessageForm, CustomerSignupForm, OwnerSignupForm, SalonForm
 from .models import (
     AvailabilityOverride,
     Booking,
+    Conversation,
     Equipment,
     OpeningHours,
     Professional,
     Salon,
     SalonPhoto,
+    Message,
     Service,
     WorkingHours,
 )
@@ -662,3 +664,59 @@ def cron_reminders(request):
     if not settings.CRON_TOKEN or not constant_time_compare(token, settings.CRON_TOKEN):
         return JsonResponse({"error": "forbidden"}, status=403)
     return JsonResponse({"sent": notifications.send_reminders()})
+
+
+
+@login_required
+def chat_inbox(request):
+    conversations = Conversation.objects.filter(
+        Q(customer=request.user) | Q(salon__owner=request.user)
+    ).select_related("salon", "customer")
+    for conversation in conversations:
+        conversation.other_label = (
+            conversation.salon.name
+            if conversation.salon.owner_id != request.user.id
+            else (conversation.customer.get_full_name() or conversation.customer.username)
+        )
+    return render(request, "barbershopApp/chat_list.html", {"conversations": conversations})
+
+
+@login_required
+def chat_start(request, slug):
+    salon = get_object_or_404(Salon.objects.filter(is_published=True), slug=slug)
+    if salon.owner_id == request.user.id:
+        messages.info(request, "Vous gérez ce salon. Consultez les conversations depuis votre messagerie.")
+        return redirect("chat_inbox")
+    if not hasattr(request.user, "customer"):
+        messages.error(request, "Un compte client est nécessaire pour écrire à un salon.")
+        return redirect("account_home")
+    conversation, _ = Conversation.objects.get_or_create(salon=salon, customer=request.user)
+    return redirect("chat_detail", pk=conversation.pk)
+
+
+@login_required
+def chat_detail(request, pk):
+    conversation = get_object_or_404(
+        Conversation.objects.select_related("salon", "customer", "salon__owner").filter(
+            Q(customer=request.user) | Q(salon__owner=request.user)
+        ),
+        pk=pk,
+    )
+    other_label = (
+        conversation.salon.name
+        if conversation.salon.owner_id != request.user.id
+        else (conversation.customer.get_full_name() or conversation.customer.username)
+    )
+    form = ChatMessageForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        message = form.save(commit=False)
+        message.conversation = conversation
+        message.sender = request.user
+        message.save()
+        conversation.save(update_fields=["updated_at"])
+        return redirect("chat_detail", pk=conversation.pk)
+    return render(request, "barbershopApp/chat_detail.html", {
+        "conversation": conversation,
+        "other_label": other_label,
+        "form": form,
+    })
