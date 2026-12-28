@@ -1,6 +1,6 @@
 import math
 
-from django.db.models import Min, Q
+from django.db.models import Avg, Count, Min, Q
 
 from .models import Professional, Salon, Service
 
@@ -26,7 +26,11 @@ def published_salons():
     return (
         Salon.objects.filter(is_published=True)
         .prefetch_related("photos")
-        .annotate(min_price=Min("services__price", filter=Q(services__is_active=True)))
+        .annotate(
+            min_price=Min("services__price", filter=Q(services__is_active=True)),
+            customer_rating_average=Avg("bookings__review__salon_rating"),
+            customer_review_count=Count("bookings__review__pk", distinct=True),
+        )
         .order_by("name")
     )
 
