@@ -46,7 +46,9 @@ Les fonctions disponibles sont décrites d’après le code et les routes prése
 ## Docs
 Documentation word( en Brouillon) [Lien vers le doc](https://docs.google.com/document/d/1vaJXxq72N8pdWMHnOw1gvr8BpvN97334knPUoGiQbbg/edit?tab=t.0)
 
-## Fonctionnalités principales
+## Vision fonctionnelle à terme
+ 
+Cette section présente les fonctions visées par le produit; elles ne sont pas toutes implémentées.
  
 ### Côté Client
 - Recherche de salons proches avec géolocalisation, distance et notes (note de base + avis clients)
@@ -86,20 +88,16 @@ Documentation word( en Brouillon) [Lien vers le doc](https://docs.google.com/doc
 ---
  
 ## Technologies utilisées
- 
-- **Backend** : Django 5.x
-- **Base de données** : PostgreSQL (recommandé) / SQLite (développement)
-- **Frontend** : HTML5, CSS3, Bootstrap 5 / Tailwind CSS
-- **Cartographie** : Leaflet ou Google Maps API
-- **Paiement** : Stripe / Mobile Money (selon marché)
-- **Autres** :
-  - Django REST Framework (API)
-  - Celery + Redis (tâches asynchrones : notifications, rappels)
-  - Pillow (images)
-  - django-allauth (authentification)
-  - Channels (chat en temps réel – optionnel)
----
- 
+
+- **Backend** : Django 6.1.3
+- **Base de données** : SQLite en développement; PostgreSQL en production
+- **Interface** : templates Django, HTML, CSS et JavaScript
+- **API** : Django REST Framework
+- **Images** : Pillow
+- **QR codes** : Segno
+- **Déploiement** : Azure App Service, avec GitHub Actions
+- **E-mails** : backend SMTP en production; sortie console en développement
+
 ## Prérequis
  
 - Python 3.11+
@@ -126,7 +124,7 @@ cd BookMyCoiff
 python -m venv .venv
 
 # Windows
-.venv\\Scripts\\activate
+.venv\Scripts\activate
 
 # macOS / Linux
 source .venv/bin/activate
@@ -144,13 +142,15 @@ En production, définir les variables d’environnement requises, notamment `DJA
 ## Structure du projet
 
 ```text
-barbershopApp/       # modèles, vues, formulaires, réservations, notifications
-barbershopProject/   # paramètres et routes Django
-barbershopApp/
-  templates/         # pages HTML et e-mails
-  static/            # CSS, JavaScript et images
-  migrations/        # migrations de base de données
-.github/workflows/   # déploiement Azure et rappel quotidien
+BookMyCoiff/
+├── barbershopApp/       # modèles, vues, formulaires et logique métier
+│   ├── migrations/      # migrations de base de données
+│   ├── templates/       # pages HTML et e-mails
+│   └── static/          # CSS, JavaScript et images
+├── barbershopProject/   # paramètres et routes Django
+├── .github/workflows/   # déploiement Azure et rappels
+├── manage.py
+└── requirements.txt
 ```
 
 ## Contribution
