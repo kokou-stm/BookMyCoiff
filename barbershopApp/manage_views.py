@@ -60,7 +60,8 @@ def bookings(request, slug):
 
     strip_days = [today + timedelta(days=i) for i in range(DAY_STRIP)]
     counts = dict(
-        salon.bookings.filter(date__in=strip_days, status=Booking.Status.CONFIRMED)
+        salon.bookings.filter(date__in=strip_days)
+        .exclude(status__in=[Booking.Status.CANCELLED_BY_CLIENT, Booking.Status.CANCELLED_BY_SALON])
         .values_list("date").annotate(n=Count("pk"))
     )
     active = [b for b in day_list if not b.is_cancelled]
